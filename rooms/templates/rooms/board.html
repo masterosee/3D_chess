@@ -1,0 +1,1856 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Échecs en 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  /* Mise en page : un grand écran 3D à gauche, un panneau d'explications à droite (empilés sur téléphone). */
+  :root {
+    --bg: #eef2f1;
+    --surface: #ffffff;
+    --ink: #16231f;
+    --muted: #55655f;
+    --accent: #1f7a5c;
+    --accent-ink: #ffffff;
+    --line: #cfdad6;
+    --stage-a: #dbe6e2;
+    --stage-b: #b9ccc5;
+    --good: #1f9d55;
+    --warn: #c2410c;
+    --font-display: "Space Grotesk", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101816; --surface: #17221f; --ink: #e6efec; --muted: #96a8a1;
+      --accent: #4cc9a0; --accent-ink: #08201a; --line: #2a3a35;
+      --stage-a: #33443f; --stage-b: #1c2825; --good: #4ade80; --warn: #fb923c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101816; --surface: #17221f; --ink: #e6efec; --muted: #96a8a1;
+    --accent: #4cc9a0; --accent-ink: #08201a; --line: #2a3a35;
+    --stage-a: #33443f; --stage-b: #1c2825; --good: #4ade80; --warn: #fb923c;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--font-body);
+    font-size: 16px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 40px;
+  }
+  .wrap { max-width: 1700px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: grid; gap: 4px; }
+  h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 60ch; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab, .chip, .seg button, .btn {
+    font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); border-radius: 8px; padding: 10px 16px; min-height: 44px;
+  }
+  .tab[aria-selected="true"], .chip[aria-pressed="true"], .seg button[aria-pressed="true"] {
+    background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+  }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .app { display: grid; grid-template-columns: minmax(3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .stage {
+    position: relative; height: clamp(560px, 90vh, 1100px); border-radius: 12px; overflow: hidden;
+    --shade: 0.10;
+    background:
+      linear-gradient(rgba(6, 18, 40, var(--shade)), rgba(6, 18, 40, calc(var(--shade) + 0.12))),
+      url("{% static 'rooms/fond-pyramide.webp' %}") 50% 40% / cover no-repeat,
+      radial-gradient(ellipse at 50% 35%, var(--stage-a), var(--stage-b));
+    border: 1px solid var(--line); touch-action: none;
+  }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .hint {
+    position: absolute; left: 12px; bottom: 10px; font-size: 0.8rem; color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  }
+  .side { display: grid; gap: 14px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+  .card h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 0; }
+  .card h3 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .card p { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fact { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .fact b { display: block; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; }
+  .fact span { font-size: 0.78rem; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.9rem; color: var(--muted); }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  label.check { display: flex; gap: 10px; align-items: center; cursor: pointer; min-height: 32px; }
+  label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .tip { border-left: 4px solid var(--accent); padding-left: 12px; color: var(--muted); }
+  @media (max-width: 860px) { .app { grid-template-columns: minmax(0, 1fr); } }
+  .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .langs { display: flex; gap: 14px; padding: 4px; }
+  .flag { --c: #3b82ff; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--c);
+          background: #000; cursor: pointer; overflow: hidden; opacity: 0.55; box-shadow: 0 0 4px var(--c);
+          transition: opacity .2s, transform .2s, box-shadow .2s; }
+  .flag svg, .flag img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .flag[data-lang="fr"] { --c: #3b82ff; }
+  .flag[data-lang="en"] { --c: #ff375f; }
+  .flag[data-lang="es"] { --c: #ffd60a; }
+  .flag:hover { opacity: 0.85; }
+  .flag[aria-pressed="true"] { opacity: 1; transform: scale(1.12);
+          box-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 32px var(--c), inset 0 0 8px rgba(255,255,255,0.35);
+          animation: neon 2.4s ease-in-out infinite; }
+  @keyframes neon { 50% { box-shadow: 0 0 8px var(--c), 0 0 24px var(--c), 0 0 46px var(--c), inset 0 0 10px rgba(255,255,255,0.5); } }
+  @media (prefers-reduced-motion: reduce) { .flag[aria-pressed="true"] { animation: none; } }
+  .flag:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .who { color: var(--muted); font-size: 0.9rem; }
+  .who a { color: var(--accent); }
+  .who form { display: inline; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  #msg { color: var(--warn); min-height: 1.4em; }
+  .banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); max-width: 92%;
+            padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 1.05rem; text-align: center;
+            background: var(--warn); color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.25); pointer-events: none; }
+  .banner.mate { background: #7f1d1d; }
+  .banner.draw { background: #475569; }
+  .banner[hidden] { display: none; }
+  .follow-box { font-weight: 600; padding: 0 4px; }
+  .visio { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .visio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .visio-bar [hidden] { display: none !important; }
+  #visio-status { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+  .visio-tiles { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .visio-tiles[hidden] { display: none !important; }
+  .vtile { position: relative; flex: 0 0 auto; width: 132px; height: 100px; border-radius: 10px; overflow: hidden;
+           background: #0d1b2a; border: 2px solid transparent; }
+  .vtile.teacher { width: 176px; border-color: var(--accent); }
+  .vtile.speaking { border-color: #22e07a; box-shadow: 0 0 10px #22e07a; }
+  .vtile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vtile.local video { transform: scaleX(-1); }
+  .vtile .avatar { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 2rem; font-weight: 700;
+                   background: linear-gradient(135deg, #1f7a5c, #1d4ed8); }
+  .vtile .vname { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 3px; font-size: 0.78rem; color: #fff;
+                  background: linear-gradient(transparent, rgba(0,0,0,0.7)); display: flex; gap: 6px; align-items: center; }
+  .vtile .vname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (prefers-color-scheme: dark) { .stage { --shade: 0.28; } }
+  :root { --sig: #0a6b34; --sig-glow: #22e07a; --sig-blue: #3b82ff; --sig-code: #1d5fe0; }
+  @media (prefers-color-scheme: dark) { :root { --sig: #46e68b; --sig-glow: #22e07a; --sig-blue: #4d8dff; --sig-code: #7db0ff; } }
+  .titlebox { display: grid; gap: 10px; justify-items: start; }
+  .sig-wrap { position: relative; isolation: isolate; display: inline-block; max-width: 100%; }
+  .sig-wrap::before, .sig-wrap::after { content: ""; position: absolute; z-index: -1; border-radius: 50%;
+          filter: blur(16px); pointer-events: none; }
+  .sig-wrap::before { width: 45%; height: 190%; left: -8%; top: -45%; opacity: 0.5;
+          background: radial-gradient(circle, var(--sig-blue) 0%, transparent 70%); animation: cloudA 9s ease-in-out infinite alternate; }
+  .sig-wrap::after { width: 50%; height: 180%; right: -6%; top: -40%; opacity: 0.45;
+          background: radial-gradient(circle, var(--sig-glow) 0%, transparent 70%); animation: cloudB 11s ease-in-out infinite alternate; }
+  @keyframes cloudA { to { transform: translateX(55%) scale(1.15); } }
+  @keyframes cloudB { to { transform: translateX(-55%) scale(1.1); } }
+  .signature { position: relative; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+          padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 0.98rem; letter-spacing: 0.02em;
+          color: var(--sig); background: color-mix(in srgb, var(--surface) 93%, transparent);
+          border: 1.5px solid var(--sig-blue);
+          box-shadow: 0 0 8px var(--sig-blue), 0 0 20px color-mix(in srgb, var(--sig-blue) 60%, transparent), inset 0 0 10px color-mix(in srgb, var(--sig-blue) 28%, transparent);
+          text-shadow: 0 0 5px var(--sig-glow), 0 0 14px var(--sig-glow), 0 0 28px var(--sig-blue); }
+  .sig-code { color: var(--sig-code); font-family: ui-monospace, Consolas, monospace; text-shadow: 0 0 8px var(--sig-blue), 0 0 18px var(--sig-blue); }
+  .sig-role { font-weight: 600; }
+  @media (max-width: 520px) { .signature { font-size: 0.86rem; padding: 7px 14px; } }
+  @media (prefers-reduced-motion: reduce) { .sig-wrap::before, .sig-wrap::after { animation: none; } }
+  .toast { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); max-width: 92%;
+           padding: 10px 18px; border-radius: 999px; background: rgba(20,30,27,0.92); color: #fff;
+           font-weight: 700; font-size: 1.1rem; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.3); pointer-events: none; }
+  .toast[hidden], #wb-pieces-box[hidden], #wb-mark-box[hidden] { display: none !important; }
+  .lbl { color: var(--muted); font-size: 0.9rem; align-self: center; }
+  .mk { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
+  .mk[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface) inset; }
+  .mk[data-mark="y"] { background: #f7c948; } .mk[data-mark="r"] { background: #e5645a; } .mk[data-mark="g"] { background: #7fcf96; }
+  .mk:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wlist { font-size: 0.9rem; color: var(--muted); line-height: 1.5; display: grid; gap: 4px; }
+  .wlist strong { color: var(--ink); }
+  #wb-info { min-height: 1.4em; font-weight: 600; }
+</style>
+<link rel="stylesheet" href="{% static 'rooms/theme.css' %}">
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="head-row">
+      <div class="titlebox">
+        <div class="sig-wrap">
+          <div class="signature"><span class="sig-code" aria-hidden="true">&lt;/&gt;</span> <strong class="sig-name">Ossiny BERNARD</strong> <span class="sig-role" data-i18n="sig_role"></span></div>
+        </div>
+        <h1 data-i18n="title"></h1>
+      </div>
+      <div class="langs" role="group" data-i18n-aria="lang_group">
+        <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Français (Haïti)" title="Français"><img src="data:image/webp;base64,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" alt="" width="44" height="44" draggable="false"></button>
+        <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English (USA)" title="English"><img src="data:image/webp;base64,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" alt="" width="44" height="44" draggable="false"></button>
+        <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Español (España)" title="Español"><img src="data:image/webp;base64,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" alt="" width="44" height="44" draggable="false"></button>
+      </div>
+    </div>
+    <p class="who">
+      {{ user.username }} ({% if is_teacher %}<span data-i18n="role_teacher"></span>{% else %}<span data-i18n="role_student"></span>{% endif %}) ·
+      <a href="/accounts/password_change/" data-i18n="change_pw"></a> ·
+      <form method="post" action="/accounts/logout/">{% csrf_token %}<button type="submit" class="linkbtn" data-i18n="logout"></button></form>
+    </p>
+  </header>
+
+  <div class="tabs" role="tablist" data-i18n-aria="tabs_aria">
+    <button class="tab" role="tab" id="tab-play" aria-selected="true" data-mode="play" data-i18n="tab_play"></button>
+    <button class="tab" role="tab" id="tab-workshop" aria-selected="false" data-mode="workshop" data-i18n="tab_workshop"></button>
+    <button class="tab" role="tab" id="tab-board" aria-selected="false" data-mode="board" data-i18n="tab_board"></button>
+    <button class="tab" role="tab" id="tab-pieces" aria-selected="false" data-mode="pieces" data-i18n="tab_pieces"></button>
+    <button class="tab" role="tab" id="tab-moves" aria-selected="false" data-mode="moves" data-i18n="tab_moves"></button>
+    <button class="tab" role="tab" id="tab-mate" aria-selected="false" data-mode="mate" data-i18n="tab_mate"></button>
+    <button class="tab" role="tab" id="tab-tactics" aria-selected="false" data-mode="tactics" data-i18n="tab_tactics"></button>
+    <button class="tab" role="tab" id="tab-strategy" aria-selected="false" data-mode="strategy" data-i18n="tab_strategy"></button>
+  </div>
+
+{% if is_teacher %}{% else %}  <label class="check follow-box"><input type="checkbox" id="follow-toggle" checked> <span data-i18n="follow"></span></label>
+{% endif %}
+  <section class="visio" id="visio" role="region" data-i18n-aria="visio_aria">
+    <div class="visio-bar">
+      <button class="btn" id="visio-join" type="button" data-i18n="visio_join"></button>
+      <button class="btn" id="visio-leave" type="button" data-i18n="visio_leave" hidden></button>
+      <button class="btn" id="visio-mic" type="button" aria-pressed="false" hidden></button>
+      <button class="btn" id="visio-cam" type="button" aria-pressed="false" hidden></button>
+      <label class="check" id="visio-lite-box" hidden><input type="checkbox" id="visio-lite"> <span data-i18n="visio_lite"></span></label>
+      <span id="visio-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="visio-tiles" id="visio-tiles" hidden></div>
+    <div id="visio-audio" hidden></div>
+  </section>
+  <div class="app">
+    <div class="stage" id="stage">
+      <canvas id="gl" data-i18n-aria="canvas_aria"></canvas>
+      <div class="hint" id="hint"></div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <div class="side">
+      <!-- Partie en direct -->
+      <section class="card" id="panel-play">
+        <h2 data-i18n="play_h2"></h2>
+        <p id="play-status"><strong data-i18n="connecting"></strong></p>
+        {% if is_teacher %}<p class="tip" data-i18n="play_tip_teacher"></p>{% else %}<p class="tip" data-i18n="play_tip_student"></p>{% endif %}
+        <div class="row">
+          {% if is_teacher %}
+          <button class="btn" id="undo-btn" data-i18n="undo"></button>
+          <button class="btn" id="newgame-btn" data-i18n="newgame"></button>
+          {% endif %}
+        </div>
+        {% if is_teacher %}
+        <label class="check"><input type="checkbox" id="black-first"> <span data-i18n="black_first"></span></label>
+        {% endif %}
+        <div class="row">
+          <span class="lbl" data-i18n="side_label"></span>
+          <div class="seg" role="group" data-i18n-aria="side_aria">
+            <button type="button" class="side-btn" data-side="white" aria-pressed="true" data-i18n="side_white"></button>
+            <button type="button" class="side-btn" data-side="black" aria-pressed="false" data-i18n="side_black"></button>
+          </div>
+        </div>
+        <div id="msg"></div>
+      </section>
+
+      <!-- Atelier : placement libre des pièces -->
+      <section class="card" id="panel-workshop" hidden>
+        <h2 data-i18n="ws_h2"></h2>
+        {% if is_teacher %}<p class="tip" data-i18n="ws_tip_teacher"></p>{% else %}<p class="tip" data-i18n="ws_tip_student"></p>{% endif %}
+        {% if is_teacher %}
+        <div class="row">
+          <div class="seg" role="group" id="wb-tools" data-i18n-aria="tools_aria">
+            <button type="button" data-tool="place" aria-pressed="true" data-i18n="tool_place"></button>
+            <button type="button" data-tool="move" aria-pressed="false" data-i18n="tool_move"></button>
+            <button type="button" data-tool="erase" aria-pressed="false" data-i18n="tool_erase"></button>
+            <button type="button" data-tool="mark" aria-pressed="false" data-i18n="tool_mark"></button>
+          </div>
+        </div>
+        <div id="wb-pieces-box" class="row">
+          <div class="seg" role="group" id="wb-colors" data-i18n-aria="color_aria">
+            <button type="button" data-wcolor="white" aria-pressed="true" data-i18n="white"></button>
+            <button type="button" data-wcolor="black" aria-pressed="false" data-i18n="black"></button>
+          </div>
+          <div class="row" id="wb-pieces" role="group" data-i18n-aria="wpiece_aria"></div>
+        </div>
+        <div class="row" id="wb-mark-box" role="group" data-i18n-aria="mark_aria" hidden>
+          <button type="button" class="mk" data-mark="y" aria-pressed="true" data-i18n-aria="mark_y"></button>
+          <button type="button" class="mk" data-mark="r" aria-pressed="false" data-i18n-aria="mark_r"></button>
+          <button type="button" class="mk" data-mark="g" aria-pressed="false" data-i18n-aria="mark_g"></button>
+        </div>
+        <div class="row">
+          <button class="btn" id="wb-undo" data-i18n="ws_undo"></button>
+          <button class="btn" id="wb-clear" data-i18n="ws_clear"></button>
+          <button class="btn" id="wb-start" data-i18n="ws_start"></button>
+          <button class="btn" id="wb-live" data-i18n="ws_live"></button>
+        </div>
+        {% endif %}
+        <p id="wb-info" aria-live="polite"></p>
+        <div class="row">
+          <span class="lbl" data-i18n="side_label"></span>
+          <div class="seg" role="group" data-i18n-aria="side_aria">
+            <button type="button" class="side-btn" data-side="white" aria-pressed="true" data-i18n="side_white"></button>
+            <button type="button" class="side-btn" data-side="black" aria-pressed="false" data-i18n="side_black"></button>
+          </div>
+        </div>
+        <div class="wlist" id="wb-list"></div>
+      </section>
+
+      <!-- Leçons pas à pas : mat, tactiques, stratégie -->
+      <section class="card" id="panel-learn" hidden>
+        <h2 id="learn-heading"></h2>
+        <div class="row" id="learn-chips"></div>
+        <h3 id="learn-title"></h3>
+        <p id="learn-text"></p>
+        <p class="tip" id="learn-count"></p>
+        <div class="row">
+          <button class="btn" id="learn-prev" data-i18n="learn_prev"></button>
+          <button class="btn" id="learn-next" data-i18n="learn_next"></button>
+          <button class="btn" id="learn-restart" data-i18n="learn_restart"></button>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#f7c948"></i><span data-i18n="leg_key"></span></span>
+          <span><i class="dot" style="background:#e5645a"></i><span data-i18n="leg_danger"></span></span>
+          <span><i class="dot" style="background:var(--good)"></i><span data-i18n="leg_good"></span></span>
+        </div>
+      </section>
+
+      <!-- Leçon : le plateau -->
+      <section class="card" id="panel-board" hidden>
+        <h2 data-i18n="board_h2"></h2>
+        <p data-i18n="board_intro"></p>
+        <p id="board-info"></p>
+        <h3 data-i18n="show_on"></h3>
+        <div class="row" id="line-modes">
+          <button class="chip" data-line="none" aria-pressed="true" data-i18n="line_none"></button>
+          <button class="chip" data-line="file" aria-pressed="false" data-i18n="line_file"></button>
+          <button class="chip" data-line="rank" aria-pressed="false" data-i18n="line_rank"></button>
+          <button class="chip" data-line="diag" aria-pressed="false" data-i18n="line_diag"></button>
+        </div>
+        <label class="check"><input type="checkbox" id="show-start"> <span data-i18n="show_start"></span></label>
+        <p class="tip" data-i18n="board_tip"></p>
+      </section>
+
+      <!-- Leçon : les pièces -->
+      <section class="card" id="panel-pieces" hidden>
+        <h2 id="piece-name"></h2>
+        <div class="row" id="piece-chips"></div>
+        <div class="row">
+          <div class="seg" role="group" data-i18n-aria="color_aria">
+            <button data-color="white" aria-pressed="true" data-i18n="white"></button>
+            <button data-color="black" aria-pressed="false" data-i18n="black"></button>
+          </div>
+          <button class="btn" id="spin-btn" aria-pressed="false"></button>
+        </div>
+        <p id="piece-desc"></p>
+        <div class="facts" id="piece-facts" hidden>
+          <div class="fact"><b id="f-count"></b><span data-i18n="per_player"></span></div>
+          <div class="fact"><b id="f-value"></b><span data-i18n="points"></span></div>
+          <div class="fact"><b id="f-size"></b><span data-i18n="size"></span></div>
+        </div>
+        <p class="tip" id="piece-tip" hidden></p>
+      </section>
+
+      <!-- Leçon : les déplacements -->
+      <section class="card" id="panel-moves" hidden>
+        <h2 id="moves-title"></h2>
+        <div class="row" id="moves-chips"></div>
+        <p id="moves-desc"></p>
+        <div class="legend">
+          <span><i class="dot" style="background:#f7c948"></i><span data-i18n="leg_piece"></span></span>
+          <span><i class="dot" style="background:var(--good)"></i><span data-i18n="leg_can"></span></span>
+          <span id="legend-capture"><i class="dot" style="background:var(--warn)"></i><span data-i18n="leg_cap"></span></span>
+        </div>
+        <p id="moves-count" class="tip"></p>
+        <div class="row"><button class="btn" id="reset-btn" data-i18n="moves_reset"></button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  "use strict";
+  var ROOM = "{{ room }}";
+  var isTeacher = {{ is_teacher|yesno:"true,false" }};
+  var I18N = {"fr":{"title":"Échecs en 3D","room":"Salle","role_teacher":"prof","role_student":"élève","change_pw":"Changer mon mot de passe","logout":"Déconnexion","lang_group":"Langue","tabs_aria":"Choisir une leçon","canvas_aria":"Scène 3D interactive","tab_play":"Jouer en direct","tab_board":"Le plateau","tab_pieces":"Les pièces","tab_moves":"Les déplacements","tab_mate":"Le mat","tab_tactics":"Les tactiques","tab_strategy":"La stratégie","play_h2":"Partie en direct","connecting":"Connexion...","play_tip_teacher":"Clique une pièce, puis la case où l’envoyer. Pour roquer, clique le roi puis g1/g8 (petit roque) ou c1/c8 (grand roque). Tous les élèves voient le coup en temps réel.","play_tip_student":"Le prof déplace les pièces. Tu peux tourner et zoomer la vue comme tu veux.","undo":"Annuler le coup","newgame":"Nouvelle partie","flip":"Retourner la vue","st_white":"Aux blancs de jouer","st_black":"Aux noirs de jouer","st_check":"Échec !","st_mate":"Échec et mat !","st_white_wins":"Les blancs gagnent","st_black_wins":"Les noirs gagnent","st_stalemate":"Pat : partie nulle","st_draw":"Partie nulle","st_disconnected":"Déconnecté, nouvelle tentative...","err_illegal":"Coup illégal","err_teacher_only":"Seul le prof peut jouer","hint_play_teacher":"Clique une pièce puis sa case d’arrivée · glisse pour tourner · molette pour zoomer","hint_play_student":"Glisse pour tourner · molette ou pincement pour zoomer · le prof déplace les pièces","hint_learn":"Avance étape par étape avec « Suivant » · glisse pour tourner · molette pour zoomer","hint_board":"Clique sur une case · glisse pour tourner · pince ou molette pour zoomer","hint_pieces":"Glisse pour tourner autour · pince ou molette pour zoomer","hint_moves":"Clique sur une case verte pour déplacer la pièce","learn_h_mate":"L’échec et mat","learn_h_tactics":"Les tactiques","learn_h_strategy":"La stratégie","learn_prev":"Précédent","learn_next":"Suivant","learn_restart":"Recommencer","learn_step":"Étape {a} sur {b}","learn_observe":"Position à observer","leg_key":"Pièce ou case clé","leg_danger":"En danger","leg_good":"Bonne case ou zone","board_h2":"Le plateau","board_intro":"64 cases : 8 colonnes (les lettres a à h) et 8 rangées (les chiffres 1 à 8). Une case sur deux est claire, l’autre est foncée.","board_info_default":"<strong>Clique sur une case</strong> pour connaître son nom.","board_info_sq":"Case <strong>{sq}</strong> : colonne <strong>{f}</strong>, rangée <strong>{r}</strong>. C’est une case {color}.","board_dark":"foncée","board_light":"claire","show_on":"Montrer sur la case choisie","line_none":"Rien","line_file":"Colonne","line_rank":"Rangée","line_diag":"Diagonales","show_start":"Montrer les pièces au départ","board_tip":"Astuce : la case en bas à droite de chaque joueur est toujours une case claire.","pieces_six":"Les six pièces","all":"Toutes","color_aria":"Couleur des pièces","white":"Blanches","black":"Noires","spin":"Faire tourner","stop_spin":"Arrêter la rotation","pieces_choose":"Choisis une pièce pour la voir de près et lire comment elle se déplace.","per_player":"par joueur","points":"points","size":"taille","size_grand":"grand","size_moyen":"moyen","size_petit":"petit","moves_h2":"Les déplacements","leg_piece":"La pièce","leg_can":"Elle peut aller ici","leg_cap":"Elle prend ici","moves_reset":"Remettre au départ","moves_none":"Le pion est arrivé au bout du plateau : il devient une autre pièce (promotion). Remets-le au départ pour recommencer.","moves_from":"Depuis {sq}, cette pièce peut aller sur {n} {squares}","sq_one":"case","sq_many":"cases","moves_caps":" (et prendre sur {c} autres en diagonale).","moves_end":" Clique sur une case verte pour la déplacer.","p_king_name":"Le roi","p_king_short":"Roi","p_king_move":"Le roi avance d’une seule case, dans toutes les directions : devant, derrière, sur les côtés et en diagonale.","p_king_tip":"C’est la pièce la plus importante. Quand on l’attaque et qu’il ne peut plus s’échapper, c’est échec et mat : la partie est finie.","p_queen_name":"La dame","p_queen_short":"Dame","p_queen_move":"La dame va aussi loin qu’elle veut en ligne droite : en colonne, en rangée ou en diagonale. Elle ne saute pas par-dessus les autres pièces.","p_queen_tip":"C’est la pièce la plus forte. Elle réunit les mouvements de la tour et du fou.","p_rook_name":"La tour","p_rook_short":"Tour","p_rook_move":"La tour se déplace en ligne droite, aussi loin qu’elle veut, mais seulement en colonne ou en rangée.","p_rook_tip":"Elle est forte sur les lignes ouvertes. Elle sert aussi au roque avec le roi.","p_bishop_name":"Le fou","p_bishop_short":"Fou","p_bishop_move":"Le fou se déplace en diagonale, aussi loin qu’il veut. Il reste toujours sur des cases de la même couleur.","p_bishop_tip":"Chaque joueur a un fou de cases claires et un fou de cases foncées.","p_knight_name":"Le cavalier","p_knight_short":"Cavalier","p_knight_move":"Le cavalier saute en forme de L : deux cases tout droit puis une case sur le côté. Il est la seule pièce qui peut sauter par-dessus les autres.","p_knight_tip":"Il change de couleur de case à chaque saut.","p_pawn_name":"Le pion","p_pawn_short":"Pion","p_pawn_move":"Le pion avance tout droit d’une case (de deux cases à son tout premier coup). Il prend une pièce adverse en diagonale, vers l’avant.","p_pawn_tip":"S’il arrive à l’autre bout du plateau, il devient une autre pièce (promotion), souvent une dame.","side_label":"Vue du côté des","side_aria":"Côté de la vue","side_white":"Blancs","side_black":"Noirs","black_first":"Les noirs jouent en premier (variante)","tab_workshop":"Atelier","ws_h2":"Atelier : place les pièces comme tu veux","ws_tip_teacher":"Choisis un outil et une pièce, puis clique sur les cases. Le nom de la case s’affiche (e6, c4...). Les élèves voient tout en direct.","ws_tip_student":"Le prof prépare ici des exemples (clouages, fourchettes...). Regarde l’échiquier et tourne la vue.","tools_aria":"Outils","tool_place":"Placer","tool_move":"Déplacer","tool_erase":"Effacer","tool_mark":"Marquer","wpiece_aria":"Choisir une pièce","mark_aria":"Couleur du repère","mark_y":"Jaune","mark_r":"Rouge","mark_g":"Vert","ws_clear":"Tout effacer","ws_start":"Position de départ","ws_live":"Copier la partie en direct","ws_undo":"Annuler","ws_white":"Blancs","ws_black":"Noirs","ws_pieces":"Pièces","ws_pawns":"Pions","ws_none":"aucune","hint_workshop_teacher":"Choisis un outil puis clique sur une case · glisse pour tourner · molette pour zoomer","hint_workshop_student":"Le prof place les pièces en direct · glisse pour tourner · molette ou pincement pour zoomer","ev_place":"{piece} → {sq}","ev_move":"{piece} : {from} → {to}","ev_erase":"{piece} retiré de {sq}","ev_select":"{piece} en {sq} : choisis la case d’arrivée","ev_empty":"Case {sq} : vide","ev_square":"Case {sq}","ev_mark_on":"Case {sq} marquée","ev_mark_off":"Repère retiré de {sq}","ev_clear":"Échiquier vidé","ev_reset":"Position de départ","ev_load":"Partie en direct copiée","ev_undo":"Dernière action annulée","wp_king_w":"Roi blanc","wp_king_b":"Roi noir","wp_queen_w":"Dame blanche","wp_queen_b":"Dame noire","wp_rook_w":"Tour blanche","wp_rook_b":"Tour noire","wp_bishop_w":"Fou blanc","wp_bishop_b":"Fou noir","wp_knight_w":"Cavalier blanc","wp_knight_b":"Cavalier noir","wp_pawn_w":"Pion blanc","wp_pawn_b":"Pion noir","pl_king":"R","pl_queen":"D","pl_rook":"T","pl_bishop":"F","pl_knight":"C","sig_role":"Développeur senior · Ingénieur senior CONATEL","follow":"Suivre le prof","visio_aria":"Visioconférence","visio_join":"Rejoindre la visio","visio_leave":"Quitter la visio","visio_mic_on":"Micro : activé","visio_mic_off":"Micro : coupé","visio_cam_on":"Caméra : activée","visio_cam_off":"Caméra : coupée","visio_lite":"Économie de données (sans vidéo des autres)","visio_connecting":"Connexion à la visio...","visio_on":"Visio en cours","visio_you":"(moi)","visio_err_config":"La visio n’est pas encore configurée sur le serveur.","visio_err_connect":"Connexion à la visio impossible.","visio_err_sdk":"Impossible de charger la visio. Vérifie ta connexion.","visio_err_media":"Micro ou caméra indisponible ou refusé. Autorise-le dans le navigateur.","visio_err_secure":"Le micro et la caméra demandent une connexion sécurisée (https ou localhost).","visio_audio_blocked":"Clique n’importe où pour activer le son."},"en":{"title":"Chess in 3D","room":"Room","role_teacher":"teacher","role_student":"student","change_pw":"Change my password","logout":"Log out","lang_group":"Language","tabs_aria":"Choose a lesson","canvas_aria":"Interactive 3D scene","tab_play":"Play live","tab_board":"The board","tab_pieces":"The pieces","tab_moves":"Moves","tab_mate":"Checkmate","tab_tactics":"Tactics","tab_strategy":"Strategy","play_h2":"Live game","connecting":"Connecting...","play_tip_teacher":"Click a piece, then the square to send it to. To castle, click the king then g1/g8 (short castling) or c1/c8 (long castling). All students see the move in real time.","play_tip_student":"The teacher moves the pieces. You can rotate and zoom the view as you like.","undo":"Undo move","newgame":"New game","flip":"Flip the view","st_white":"White to move","st_black":"Black to move","st_check":"Check!","st_mate":"Checkmate!","st_white_wins":"White wins","st_black_wins":"Black wins","st_stalemate":"Stalemate: draw","st_draw":"Draw","st_disconnected":"Disconnected, retrying...","err_illegal":"Illegal move","err_teacher_only":"Only the teacher can play","hint_play_teacher":"Click a piece then its destination · drag to rotate · scroll to zoom","hint_play_student":"Drag to rotate · scroll or pinch to zoom · the teacher moves the pieces","hint_learn":"Go step by step with “Next” · drag to rotate · scroll to zoom","hint_board":"Click a square · drag to rotate · pinch or scroll to zoom","hint_pieces":"Drag to turn around · pinch or scroll to zoom","hint_moves":"Click a green square to move the piece","learn_h_mate":"Checkmate","learn_h_tactics":"Tactics","learn_h_strategy":"Strategy","learn_prev":"Previous","learn_next":"Next","learn_restart":"Restart","learn_step":"Step {a} of {b}","learn_observe":"Position to study","leg_key":"Key piece or square","leg_danger":"In danger","leg_good":"Good square or area","board_h2":"The board","board_intro":"64 squares: 8 files (the letters a to h) and 8 ranks (the numbers 1 to 8). Every other square is light, the other is dark.","board_info_default":"<strong>Click a square</strong> to see its name.","board_info_sq":"Square <strong>{sq}</strong>: file <strong>{f}</strong>, rank <strong>{r}</strong>. It is a {color} square.","board_dark":"dark","board_light":"light","show_on":"Show on the chosen square","line_none":"Nothing","line_file":"File","line_rank":"Rank","line_diag":"Diagonals","show_start":"Show the starting pieces","board_tip":"Tip: the square at the bottom right of each player is always a light square.","pieces_six":"The six pieces","all":"All","color_aria":"Piece color","white":"White","black":"Black","spin":"Spin","stop_spin":"Stop spinning","pieces_choose":"Pick a piece to see it up close and read how it moves.","per_player":"per player","points":"points","size":"size","size_grand":"large","size_moyen":"medium","size_petit":"small","moves_h2":"Moves","leg_piece":"The piece","leg_can":"It can go here","leg_cap":"It captures here","moves_reset":"Back to start","moves_none":"The pawn has reached the end of the board: it becomes another piece (promotion). Put it back at the start to try again.","moves_from":"From {sq}, this piece can go to {n} {squares}","sq_one":"square","sq_many":"squares","moves_caps":" (and capture on {c} other squares diagonally).","moves_end":" Click a green square to move it.","p_king_name":"The king","p_king_short":"King","p_king_move":"The king moves one square at a time, in every direction: forward, backward, sideways and diagonally.","p_king_tip":"It is the most important piece. When it is attacked and can no longer escape, it is checkmate: the game is over.","p_queen_name":"The queen","p_queen_short":"Queen","p_queen_move":"The queen goes as far as she wants in a straight line: along a file, a rank or a diagonal. She cannot jump over other pieces.","p_queen_tip":"It is the strongest piece. It combines the moves of the rook and the bishop.","p_rook_name":"The rook","p_rook_short":"Rook","p_rook_move":"The rook moves in a straight line, as far as it wants, but only along a file or a rank.","p_rook_tip":"It is strong on open lines. It is also used for castling with the king.","p_bishop_name":"The bishop","p_bishop_short":"Bishop","p_bishop_move":"The bishop moves diagonally, as far as it wants. It always stays on squares of the same color.","p_bishop_tip":"Each player has a light-squared bishop and a dark-squared bishop.","p_knight_name":"The knight","p_knight_short":"Knight","p_knight_move":"The knight jumps in an L shape: two squares straight then one square to the side. It is the only piece that can jump over others.","p_knight_tip":"It changes square color with every jump.","p_pawn_name":"The pawn","p_pawn_short":"Pawn","p_pawn_move":"The pawn moves straight ahead one square (two squares on its very first move). It captures an enemy piece diagonally, forward.","p_pawn_tip":"If it reaches the other end of the board, it becomes another piece (promotion), often a queen.","side_label":"View from the side of","side_aria":"View side","side_white":"White","side_black":"Black","black_first":"Black moves first (variant)","tab_workshop":"Workshop","ws_h2":"Workshop: place the pieces as you like","ws_tip_teacher":"Pick a tool and a piece, then click the squares. The square name is shown (e6, c4...). Students see everything live.","ws_tip_student":"The teacher sets up examples here (pins, forks...). Look at the board and rotate the view.","tools_aria":"Tools","tool_place":"Place","tool_move":"Move","tool_erase":"Erase","tool_mark":"Mark","wpiece_aria":"Choose a piece","mark_aria":"Marker color","mark_y":"Yellow","mark_r":"Red","mark_g":"Green","ws_clear":"Clear all","ws_start":"Starting position","ws_live":"Copy the live game","ws_undo":"Undo","ws_white":"White","ws_black":"Black","ws_pieces":"Pieces","ws_pawns":"Pawns","ws_none":"none","hint_workshop_teacher":"Pick a tool then click a square · drag to rotate · scroll to zoom","hint_workshop_student":"The teacher places the pieces live · drag to rotate · scroll or pinch to zoom","ev_place":"{piece} → {sq}","ev_move":"{piece}: {from} → {to}","ev_erase":"{piece} removed from {sq}","ev_select":"{piece} on {sq}: choose the destination square","ev_empty":"Square {sq}: empty","ev_square":"Square {sq}","ev_mark_on":"Square {sq} marked","ev_mark_off":"Marker removed from {sq}","ev_clear":"Board cleared","ev_reset":"Starting position","ev_load":"Live game copied","ev_undo":"Last action undone","wp_king_w":"White king","wp_king_b":"Black king","wp_queen_w":"White queen","wp_queen_b":"Black queen","wp_rook_w":"White rook","wp_rook_b":"Black rook","wp_bishop_w":"White bishop","wp_bishop_b":"Black bishop","wp_knight_w":"White knight","wp_knight_b":"Black knight","wp_pawn_w":"White pawn","wp_pawn_b":"Black pawn","pl_king":"K","pl_queen":"Q","pl_rook":"R","pl_bishop":"B","pl_knight":"N","sig_role":"Senior Developer · Senior Engineer, CONATEL","follow":"Follow the teacher","visio_aria":"Video call","visio_join":"Join the video call","visio_leave":"Leave the call","visio_mic_on":"Microphone: on","visio_mic_off":"Microphone: muted","visio_cam_on":"Camera: on","visio_cam_off":"Camera: off","visio_lite":"Data saver (no video from others)","visio_connecting":"Connecting to the call...","visio_on":"Call in progress","visio_you":"(me)","visio_err_config":"The video call is not set up on the server yet.","visio_err_connect":"Could not connect to the call.","visio_err_sdk":"Could not load the video call. Check your connection.","visio_err_media":"Microphone or camera unavailable or blocked. Allow it in your browser.","visio_err_secure":"Microphone and camera need a secure connection (https or localhost).","visio_audio_blocked":"Click anywhere to turn on the sound."},"es":{"title":"Ajedrez en 3D","room":"Sala","role_teacher":"profesor","role_student":"alumno","change_pw":"Cambiar mi contraseña","logout":"Cerrar sesión","lang_group":"Idioma","tabs_aria":"Elige una lección","canvas_aria":"Escena 3D interactiva","tab_play":"Jugar en vivo","tab_board":"El tablero","tab_pieces":"Las piezas","tab_moves":"Los movimientos","tab_mate":"El mate","tab_tactics":"Las tácticas","tab_strategy":"La estrategia","play_h2":"Partida en vivo","connecting":"Conectando...","play_tip_teacher":"Haz clic en una pieza y luego en la casilla de destino. Para enrocar, haz clic en el rey y luego en g1/g8 (enroque corto) o c1/c8 (enroque largo). Todos los alumnos ven la jugada en tiempo real.","play_tip_student":"El profesor mueve las piezas. Puedes girar y acercar la vista como quieras.","undo":"Deshacer jugada","newgame":"Nueva partida","flip":"Girar la vista","st_white":"Juegan las blancas","st_black":"Juegan las negras","st_check":"¡Jaque!","st_mate":"¡Jaque mate!","st_white_wins":"Ganan las blancas","st_black_wins":"Ganan las negras","st_stalemate":"Ahogado: tablas","st_draw":"Tablas","st_disconnected":"Desconectado, reintentando...","err_illegal":"Jugada ilegal","err_teacher_only":"Solo el profesor puede jugar","hint_play_teacher":"Haz clic en una pieza y luego en su destino · arrastra para girar · rueda para acercar","hint_play_student":"Arrastra para girar · rueda o pellizco para acercar · el profesor mueve las piezas","hint_learn":"Avanza paso a paso con «Siguiente» · arrastra para girar · rueda para acercar","hint_board":"Haz clic en una casilla · arrastra para girar · pellizco o rueda para acercar","hint_pieces":"Arrastra para dar la vuelta · pellizco o rueda para acercar","hint_moves":"Haz clic en una casilla verde para mover la pieza","learn_h_mate":"El jaque mate","learn_h_tactics":"Las tácticas","learn_h_strategy":"La estrategia","learn_prev":"Anterior","learn_next":"Siguiente","learn_restart":"Reiniciar","learn_step":"Paso {a} de {b}","learn_observe":"Posición para observar","leg_key":"Pieza o casilla clave","leg_danger":"En peligro","leg_good":"Buena casilla o zona","board_h2":"El tablero","board_intro":"64 casillas: 8 columnas (las letras a a h) y 8 filas (los números 1 a 8). Una casilla de cada dos es clara y la otra oscura.","board_info_default":"<strong>Haz clic en una casilla</strong> para conocer su nombre.","board_info_sq":"Casilla <strong>{sq}</strong>: columna <strong>{f}</strong>, fila <strong>{r}</strong>. Es una casilla {color}.","board_dark":"oscura","board_light":"clara","show_on":"Mostrar en la casilla elegida","line_none":"Nada","line_file":"Columna","line_rank":"Fila","line_diag":"Diagonales","show_start":"Mostrar las piezas iniciales","board_tip":"Consejo: la casilla de abajo a la derecha de cada jugador es siempre una casilla clara.","pieces_six":"Las seis piezas","all":"Todas","color_aria":"Color de las piezas","white":"Blancas","black":"Negras","spin":"Girar","stop_spin":"Detener el giro","pieces_choose":"Elige una pieza para verla de cerca y leer cómo se mueve.","per_player":"por jugador","points":"puntos","size":"tamaño","size_grand":"grande","size_moyen":"mediano","size_petit":"pequeño","moves_h2":"Los movimientos","leg_piece":"La pieza","leg_can":"Puede ir aquí","leg_cap":"Captura aquí","moves_reset":"Volver al inicio","moves_none":"El peón llegó al final del tablero: se convierte en otra pieza (promoción). Vuelve a ponerlo al inicio para empezar de nuevo.","moves_from":"Desde {sq}, esta pieza puede ir a {n} {squares}","sq_one":"casilla","sq_many":"casillas","moves_caps":" (y capturar en {c} más en diagonal).","moves_end":" Haz clic en una casilla verde para moverla.","p_king_name":"El rey","p_king_short":"Rey","p_king_move":"El rey avanza una sola casilla, en todas las direcciones: hacia delante, hacia atrás, a los lados y en diagonal.","p_king_tip":"Es la pieza más importante. Cuando lo atacan y ya no puede escapar, es jaque mate: la partida termina.","p_queen_name":"La dama","p_queen_short":"Dama","p_queen_move":"La dama va tan lejos como quiera en línea recta: por columna, por fila o en diagonal. No salta sobre otras piezas.","p_queen_tip":"Es la pieza más fuerte. Reúne los movimientos de la torre y del alfil.","p_rook_name":"La torre","p_rook_short":"Torre","p_rook_move":"La torre se mueve en línea recta, tan lejos como quiera, pero solo por columna o por fila.","p_rook_tip":"Es fuerte en las líneas abiertas. También sirve para enrocar con el rey.","p_bishop_name":"El alfil","p_bishop_short":"Alfil","p_bishop_move":"El alfil se mueve en diagonal, tan lejos como quiera. Siempre se queda en casillas del mismo color.","p_bishop_tip":"Cada jugador tiene un alfil de casillas claras y uno de casillas oscuras.","p_knight_name":"El caballo","p_knight_short":"Caballo","p_knight_move":"El caballo salta en forma de L: dos casillas rectas y una al costado. Es la única pieza que puede saltar sobre las demás.","p_knight_tip":"Cambia de color de casilla en cada salto.","p_pawn_name":"El peón","p_pawn_short":"Peón","p_pawn_move":"El peón avanza recto una casilla (dos casillas en su primera jugada). Captura una pieza rival en diagonal, hacia delante.","p_pawn_tip":"Si llega al otro extremo del tablero, se convierte en otra pieza (promoción), casi siempre una dama.","side_label":"Vista desde el lado de","side_aria":"Lado de la vista","side_white":"Blancas","side_black":"Negras","black_first":"Las negras juegan primero (variante)","tab_workshop":"Taller","ws_h2":"Taller: coloca las piezas como quieras","ws_tip_teacher":"Elige una herramienta y una pieza, y haz clic en las casillas. Se muestra el nombre de la casilla (e6, c4...). Los alumnos lo ven todo en vivo.","ws_tip_student":"El profesor prepara aquí ejemplos (clavadas, horquillas...). Mira el tablero y gira la vista.","tools_aria":"Herramientas","tool_place":"Colocar","tool_move":"Mover","tool_erase":"Borrar","tool_mark":"Marcar","wpiece_aria":"Elegir una pieza","mark_aria":"Color de la marca","mark_y":"Amarillo","mark_r":"Rojo","mark_g":"Verde","ws_clear":"Borrar todo","ws_start":"Posición inicial","ws_live":"Copiar la partida en vivo","ws_undo":"Deshacer","ws_white":"Blancas","ws_black":"Negras","ws_pieces":"Piezas","ws_pawns":"Peones","ws_none":"ninguna","hint_workshop_teacher":"Elige una herramienta y haz clic en una casilla · arrastra para girar · rueda para acercar","hint_workshop_student":"El profesor coloca las piezas en vivo · arrastra para girar · rueda o pellizco para acercar","ev_place":"{piece} → {sq}","ev_move":"{piece}: {from} → {to}","ev_erase":"{piece} retirado de {sq}","ev_select":"{piece} en {sq}: elige la casilla de destino","ev_empty":"Casilla {sq}: vacía","ev_square":"Casilla {sq}","ev_mark_on":"Casilla {sq} marcada","ev_mark_off":"Marca quitada de {sq}","ev_clear":"Tablero vacío","ev_reset":"Posición inicial","ev_load":"Partida en vivo copiada","ev_undo":"Última acción deshecha","wp_king_w":"Rey blanco","wp_king_b":"Rey negro","wp_queen_w":"Dama blanca","wp_queen_b":"Dama negra","wp_rook_w":"Torre blanca","wp_rook_b":"Torre negra","wp_bishop_w":"Alfil blanco","wp_bishop_b":"Alfil negro","wp_knight_w":"Caballo blanco","wp_knight_b":"Caballo negro","wp_pawn_w":"Peón blanco","wp_pawn_b":"Peón negro","pl_king":"R","pl_queen":"D","pl_rook":"T","pl_bishop":"A","pl_knight":"C","sig_role":"Desarrollador senior · Ingeniero senior, CONATEL","follow":"Seguir al profesor","visio_aria":"Videollamada","visio_join":"Unirse a la videollamada","visio_leave":"Salir de la videollamada","visio_mic_on":"Micrófono: activado","visio_mic_off":"Micrófono: silenciado","visio_cam_on":"Cámara: activada","visio_cam_off":"Cámara: apagada","visio_lite":"Ahorro de datos (sin video de los demás)","visio_connecting":"Conectando a la videollamada...","visio_on":"Videollamada en curso","visio_you":"(yo)","visio_err_config":"La videollamada aún no está configurada en el servidor.","visio_err_connect":"No se pudo conectar a la videollamada.","visio_err_sdk":"No se pudo cargar la videollamada. Revisa tu conexión.","visio_err_media":"Micrófono o cámara no disponible o bloqueado. Permítelo en el navegador.","visio_err_secure":"El micrófono y la cámara requieren una conexión segura (https o localhost).","visio_audio_blocked":"Haz clic en cualquier lugar para activar el sonido."}};
+  var LANG = "fr";
+  try { var savedLang = localStorage.getItem("chess_lang"); if (savedLang && I18N[savedLang]) LANG = savedLang; } catch (e) {}
+  var ready = false;
+  function tr(key, p) {
+    var str = I18N[LANG] && I18N[LANG][key];
+    if (str === undefined) str = I18N.fr[key];
+    if (str === undefined) return key;
+    return p ? str.replace(/\{(\w+)\}/g, function (m, k) { return p[k] !== undefined ? p[k] : m; }) : str;
+  }
+  var PIECE_NUM = {
+    king: { count: 1, value: "—", size: "grand" }, queen: { count: 1, value: "9", size: "grand" },
+    rook: { count: 2, value: "5", size: "moyen" }, bishop: { count: 2, value: "3", size: "moyen" },
+    knight: { count: 2, value: "3", size: "moyen" }, pawn: { count: 8, value: "1", size: "petit" }
+  };
+  function pi(type) {
+    var n = PIECE_NUM[type];
+    return { name: tr("p_" + type + "_name"), short: tr("p_" + type + "_short"), move: tr("p_" + type + "_move"),
+             tip: tr("p_" + type + "_tip"), size: tr("size_" + n.size), count: n.count, value: n.value };
+  }
+
+  /* ---------- Données pédagogiques ---------- */
+  var ORDER = ["king", "queen", "rook", "bishop", "knight", "pawn"];
+  var FILES = "abcdefgh";
+
+  /* ---------- Scène ---------- */
+  var stage = document.getElementById("stage");
+  var canvas = document.getElementById("gl");
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  var controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 3;
+  controls.maxDistance = 30;
+  controls.maxPolarAngle = Math.PI * 0.49;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7f78, 0.6));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.7);
+  sun.position.set(6, 12, 7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  var sc = sun.shadow.camera;
+  sc.left = -9; sc.right = 9; sc.top = 9; sc.bottom = -9; sc.near = 1; sc.far = 35;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  var rim = new THREE.DirectionalLight(0xbfe9ff, 0.35);
+  rim.position.set(-8, 5, -6);
+  scene.add(rim);
+
+  /* ---------- Matériaux ---------- */
+  var MAT = {
+    white: new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: 0.35, metalness: 0.05 }),
+    black: new THREE.MeshStandardMaterial({ color: 0x3a2d22, roughness: 0.3, metalness: 0.12 }),
+    pedestal: new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: 0.6 }),
+    frame: new THREE.MeshStandardMaterial({ color: 0x4a2f19, roughness: 0.55 })
+  };
+  var SQ_COLORS = {
+    dark: 0x6b3f1d, light: 0xcfb07a,
+    hiDark: 0x2a9d87, hiLight: 0x8fe0cc,
+    selDark: 0xd9a21a, selLight: 0xf7c948
+  };
+
+  /* ---------- Construction des pièces ---------- */
+  var BASE = [[0.001, 0], [0.4, 0], [0.42, 0.07], [0.38, 0.13], [0.3, 0.2]];
+
+  function lathe(pts, mat) {
+    var g = new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 48);
+    var m = new THREE.Mesh(g, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+  function ball(r, x, y, z, mat) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), mat);
+    m.position.set(x, y, z); m.castShadow = true;
+    return m;
+  }
+  function box(w, h, d, x, y, z, mat) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+
+  function makePiece(type, color) {
+    var mat = MAT[color];
+    var g = new THREE.Group();
+    var i, a;
+    if (type === "pawn") {
+      g.add(lathe(BASE.concat([[0.22, 0.32], [0.15, 0.5], [0.21, 0.58], [0.27, 0.62], [0.2, 0.67], [0.001, 0.67]]), mat));
+      g.add(ball(0.21, 0, 0.82, 0, mat));
+    } else if (type === "rook") {
+      g.add(lathe(BASE.concat([[0.27, 0.34], [0.24, 0.9], [0.33, 0.98], [0.35, 1.1], [0.001, 1.1]]), mat));
+      for (i = 0; i < 6; i++) {
+        a = i / 6 * Math.PI * 2;
+        var m = box(0.1, 0.24, 0.17, Math.cos(a) * 0.26, 1.22, Math.sin(a) * 0.26, mat);
+        m.rotation.y = -a;
+        g.add(m);
+      }
+    } else if (type === "bishop") {
+      g.add(lathe(BASE.concat([[0.22, 0.45], [0.15, 0.85], [0.27, 0.92], [0.16, 0.98], [0.26, 1.12], [0.28, 1.3], [0.18, 1.52], [0.001, 1.62]]), mat));
+      g.add(ball(0.08, 0, 1.68, 0, mat));
+    } else if (type === "queen") {
+      g.add(lathe(BASE.concat([[0.24, 0.45], [0.16, 0.95], [0.21, 1.2], [0.31, 1.4], [0.37, 1.58], [0.3, 1.6], [0.001, 1.6]]), mat));
+      for (i = 0; i < 8; i++) {
+        a = i / 8 * Math.PI * 2;
+        g.add(ball(0.06, Math.cos(a) * 0.32, 1.64, Math.sin(a) * 0.32, mat));
+      }
+      g.add(ball(0.11, 0, 1.72, 0, mat));
+    } else if (type === "king") {
+      g.add(lathe(BASE.concat([[0.24, 0.45], [0.16, 0.95], [0.21, 1.2], [0.32, 1.42], [0.36, 1.56], [0.28, 1.63], [0.001, 1.63]]), mat));
+      g.add(box(0.1, 0.4, 0.1, 0, 1.86, 0, mat));
+      g.add(box(0.32, 0.1, 0.1, 0, 1.9, 0, mat));
+    } else if (type === "knight") {
+      g.add(lathe(BASE.concat([[0.33, 0.26], [0.001, 0.26]]), mat));
+      var s = new THREE.Shape();
+      s.moveTo(-0.3, 0.2);
+      s.lineTo(0.3, 0.2);
+      s.quadraticCurveTo(0.36, 0.55, 0.2, 0.82);
+      s.lineTo(0.55, 0.95);
+      s.lineTo(0.62, 1.04);
+      s.lineTo(0.58, 1.16);
+      s.lineTo(0.3, 1.3);
+      s.lineTo(0.2, 1.56);
+      s.lineTo(0.06, 1.42);
+      s.quadraticCurveTo(-0.28, 1.1, -0.3, 0.2);
+      var eg = new THREE.ExtrudeGeometry(s, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 16 });
+      eg.translate(0, 0, -0.13);
+      var head = new THREE.Mesh(eg, mat);
+      head.castShadow = true; head.receiveShadow = true;
+      g.add(head);
+      var eyeMat = new THREE.MeshStandardMaterial({ color: color === "white" ? 0x222222 : 0xf3ead6, roughness: 0.4 });
+      g.add(ball(0.05, 0.36, 1.2, 0.19, eyeMat));
+      g.add(ball(0.05, 0.36, 1.2, -0.19, eyeMat));
+    }
+    return g;
+  }
+  /* Le cavalier regarde vers l'adversaire sur le plateau. */
+  function orient(piece, type, color) {
+    if (type === "knight") piece.rotation.y = color === "white" ? Math.PI / 2 : -Math.PI / 2;
+  }
+
+  /* ---------- Étiquettes plates ---------- */
+  function labelMesh(text, w, h, px, color, plate) {
+    var c = document.createElement("canvas");
+    c.width = px * w; c.height = px * h;
+    var x = c.getContext("2d");
+    if (plate) {
+      x.fillStyle = plate;
+      var rr = c.height / 2;
+      x.beginPath();
+      x.moveTo(rr, 0); x.lineTo(c.width - rr, 0);
+      x.arc(c.width - rr, rr, rr, -Math.PI / 2, Math.PI / 2);
+      x.lineTo(rr, c.height);
+      x.arc(rr, rr, rr, Math.PI / 2, Math.PI * 1.5);
+      x.fill();
+    }
+    x.fillStyle = color;
+    x.font = "700 " + Math.round(px * h * 0.7) + "px 'Space Grotesk', system-ui, sans-serif";
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(text, c.width / 2, c.height / 2 + 2);
+    var t = new THREE.CanvasTexture(c);
+    t.anisotropy = 4;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  }
+
+  /* ---------- Plateau ---------- */
+  var boardGroup = new THREE.Group();
+  var squares = [];
+  var squareByKey = {};
+  function sx(f) { return f - 3.5; }
+  function sz(r) { return 3.5 - r; }
+  var TOP = 0.2;
+
+  (function buildBoard() {
+    var f, r;
+    for (r = 0; r < 8; r++) {
+      for (f = 0; f < 8; f++) {
+        var dark = (f + r) % 2 === 0;
+        var m = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 0.2, 1),
+          new THREE.MeshStandardMaterial({ color: dark ? SQ_COLORS.dark : SQ_COLORS.light, roughness: 0.55 })
+        );
+        m.position.set(sx(f), TOP / 2, sz(r));
+        m.receiveShadow = true;
+        m.userData = { f: f, r: r, dark: dark };
+        boardGroup.add(m);
+        squares.push(m);
+        squareByKey[f + "," + r] = m;
+      }
+    }
+    var fr = [[9.2, 0.6, 0, 4.3], [9.2, 0.6, 0, -4.3], [0.6, 8, -4.3, 0], [0.6, 8, 4.3, 0]];
+    fr.forEach(function (p) {
+      var b = new THREE.Mesh(new THREE.BoxGeometry(p[0], 0.3, p[1]), MAT.frame);
+      if (p[0] === 0.6) b.geometry = new THREE.BoxGeometry(0.6, 0.3, p[1]);
+      b.position.set(p[2], 0.15, p[3]);
+      b.receiveShadow = true; b.castShadow = true;
+      boardGroup.add(b);
+    });
+    var base = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.2, 9.6), new THREE.MeshStandardMaterial({ color: 0x2f1d0e, roughness: 0.7 }));
+    base.position.y = -0.1; base.receiveShadow = true;
+    boardGroup.add(base);
+    for (f = 0; f < 8; f++) {
+      [4.3, -4.3].forEach(function (z) {
+        var l = labelMesh(FILES[f], 0.5, 0.5, 96, "#f0dcae");
+        l.position.set(sx(f), 0.31, z);
+        if (z < 0) l.rotation.z = Math.PI;
+        boardGroup.add(l);
+      });
+    }
+    for (r = 0; r < 8; r++) {
+      [-4.3, 4.3].forEach(function (x) {
+        var l = labelMesh(String(r + 1), 0.5, 0.5, 96, "#f0dcae");
+        l.position.set(x, 0.31, sz(r));
+        if (x > 0) l.rotation.z = Math.PI;
+        boardGroup.add(l);
+      });
+    }
+  })();
+  scene.add(boardGroup);
+
+  var startGroup = new THREE.Group();
+  (function buildStart() {
+    var back = ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"];
+    ["white", "black"].forEach(function (color) {
+      var rb = color === "white" ? 0 : 7, rp = color === "white" ? 1 : 6;
+      for (var f = 0; f < 8; f++) {
+        [[back[f], rb], ["pawn", rp]].forEach(function (d) {
+          var p = makePiece(d[0], color);
+          orient(p, d[0], color);
+          p.position.set(sx(f), TOP, sz(d[1]));
+          startGroup.add(p);
+        });
+      }
+    });
+  })();
+  startGroup.visible = false;
+  boardGroup.add(startGroup);
+
+  /* Surbrillance des cases */
+  var selSq = null;
+  var lineMode = "none";
+  var moveSet = {};
+  function paintSquares() {
+    squares.forEach(function (s) {
+      var u = s.userData, col = u.dark ? SQ_COLORS.dark : SQ_COLORS.light;
+      if (mode === "board" && selSq) {
+        var df = Math.abs(u.f - selSq.f), dr = Math.abs(u.r - selSq.r);
+        var on = (lineMode === "file" && u.f === selSq.f) ||
+                 (lineMode === "rank" && u.r === selSq.r) ||
+                 (lineMode === "diag" && df === dr);
+        if (on) col = u.dark ? SQ_COLORS.hiDark : SQ_COLORS.hiLight;
+        if (u.f === selSq.f && u.r === selSq.r) col = u.dark ? SQ_COLORS.selDark : SQ_COLORS.selLight;
+      }
+      if (mode === "moves" && movePiece) {
+        if (u.f === movePos.f && u.r === movePos.r) col = u.dark ? SQ_COLORS.selDark : SQ_COLORS.selLight;
+      }
+      if (mode === "play") {
+        var lk = s.userData.f + "," + s.userData.r;
+        if (liveLast) {
+          var l1 = FILES.indexOf(liveLast[0]) + "," + (+liveLast[1] - 1);
+          var l2 = FILES.indexOf(liveLast[2]) + "," + (+liveLast[3] - 1);
+          if (lk === l1 || lk === l2) col = u.dark ? 0x7d6b2a : 0xe6d68c;
+        }
+        if (liveKing && lk === liveKing) col = u.dark ? 0xa8322a : 0xe5645a;
+        if (playSel && u.f === playSel.f && u.r === playSel.r) {
+          col = u.dark ? SQ_COLORS.selDark : SQ_COLORS.selLight;
+        }
+      } else if (mode === "workshop") {
+        var wk = FILES[s.userData.f] + (s.userData.r + 1);
+        if (wbEvent && (wbEvent.to === wk || wbEvent.from === wk)) col = u.dark ? 0x7d6b2a : 0xe6d68c;
+        var wm = wb.marks[wk];
+        if (wm === "y") col = u.dark ? 0xd9a21a : 0xf7c948;
+        else if (wm === "r") col = u.dark ? 0xa8322a : 0xe5645a;
+        else if (wm === "g") col = u.dark ? 0x2f7d4c : 0x7fcf96;
+        if (wbSel === wk) col = u.dark ? SQ_COLORS.selDark : SQ_COLORS.selLight;
+      } else if (isLearn(mode)) {
+        var h = learnHL[s.userData.f + "," + s.userData.r];
+        if (h === "y") col = u.dark ? 0xd9a21a : 0xf7c948;
+        else if (h === "r") col = u.dark ? 0xa8322a : 0xe5645a;
+        else if (h === "g") col = u.dark ? 0x2f7d4c : 0x7fcf96;
+      }
+      s.material.color.setHex(col);
+    });
+  }
+
+  /* ---------- Vitrine des pièces ---------- */
+  var displayGroup = new THREE.Group();
+  var wrappers = [];
+  var pieceX = {};
+  var pieceColor = "white";
+  var pieceSel = "all";
+  var spin = false;
+
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.ShadowMaterial({ opacity: 0.28 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  displayGroup.add(ground);
+  var pieceHolder = new THREE.Group();
+  displayGroup.add(pieceHolder);
+
+  function buildDisplay() {
+    while (pieceHolder.children.length) pieceHolder.remove(pieceHolder.children[0]);
+    wrappers = [];
+    ORDER.forEach(function (type, i) {
+      var x = (i - 2.5) * 2.2;
+      pieceX[type] = x;
+      var ped = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.85, 0.15, 48), MAT.pedestal);
+      ped.position.set(x, 0.075, 0);
+      ped.receiveShadow = true; ped.castShadow = true;
+      pieceHolder.add(ped);
+      var w = new THREE.Group();
+      w.position.set(x, 0.15, 0);
+      w.add(makePiece(type, pieceColor));
+      pieceHolder.add(w);
+      wrappers.push(w);
+      var nm = pi(type).short;
+      var lab = labelMesh(nm.charAt(0).toUpperCase() + nm.slice(1), 1.8, 0.5, 128, "#f4f7f6", "rgba(40,30,22,0.88)");
+      lab.rotation.x = -Math.PI / 2.6;
+      lab.position.set(x, 0.12, 1.45);
+      pieceHolder.add(lab);
+    });
+  }
+  buildDisplay();
+  displayGroup.visible = false;
+  scene.add(displayGroup);
+
+  /* ---------- Déplacements ---------- */
+  var movesGroup = new THREE.Group();
+  movesGroup.visible = false;
+  scene.add(movesGroup);
+  var markers = new THREE.Group();
+  movesGroup.add(markers);
+  var moveType = "rook";
+  var movePiece = null;
+  var movePos = { f: 4, r: 3 };
+  var moveAnim = null;
+
+  function startSquare(type) {
+    if (type === "pawn") return { f: 4, r: pieceColor === "white" ? 1 : 6 };
+    return { f: 4, r: 3 };
+  }
+
+  function computeMoves(type, pos) {
+    var out = [], caps = [], f = pos.f, r = pos.r, i;
+    function inside(a, b) { return a >= 0 && a < 8 && b >= 0 && b < 8; }
+    function slide(dirs) {
+      dirs.forEach(function (d) {
+        var a = f + d[0], b = r + d[1];
+        while (inside(a, b)) { out.push({ f: a, r: b }); a += d[0]; b += d[1]; }
+      });
+    }
+    var STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+    if (type === "rook") slide(STRAIGHT);
+    else if (type === "bishop") slide(DIAG);
+    else if (type === "queen") slide(STRAIGHT.concat(DIAG));
+    else if (type === "king") {
+      STRAIGHT.concat(DIAG).forEach(function (d) { if (inside(f + d[0], r + d[1])) out.push({ f: f + d[0], r: r + d[1] }); });
+    } else if (type === "knight") {
+      [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(function (d) {
+        if (inside(f + d[0], r + d[1])) out.push({ f: f + d[0], r: r + d[1] });
+      });
+    } else if (type === "pawn") {
+      var dir = pieceColor === "white" ? 1 : -1, home = pieceColor === "white" ? 1 : 6;
+      if (inside(f, r + dir)) {
+        out.push({ f: f, r: r + dir });
+        if (r === home) out.push({ f: f, r: r + 2 * dir });
+      }
+      [-1, 1].forEach(function (d) { if (inside(f + d, r + dir)) caps.push({ f: f + d, r: r + dir }); });
+    }
+    return { moves: out, caps: caps };
+  }
+
+  function sqName(f, r) { return FILES[f] + (r + 1); }
+
+  function refreshMoves() {
+    while (markers.children.length) {
+      var c = markers.children[0];
+      markers.remove(c);
+      if (c.geometry) c.geometry.dispose();
+    }
+    moveSet = {};
+    var res = computeMoves(moveType, movePos);
+    var goodMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4, emissive: 0x0b6b2e });
+    var warnMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.4, emissive: 0x7a2a05 });
+    res.moves.forEach(function (m) {
+      moveSet[m.f + "," + m.r] = true;
+      var d = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 28), goodMat);
+      d.position.set(sx(m.f), TOP + 0.02, sz(m.r));
+      markers.add(d);
+    });
+    res.caps.forEach(function (m) {
+      var d = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.38, 32), warnMat);
+      d.rotation.x = -Math.PI / 2;
+      d.position.set(sx(m.f), TOP + 0.02, sz(m.r));
+      markers.add(d);
+    });
+    var n = res.moves.length;
+    var txt;
+    if (n === 0) txt = tr("moves_none");
+    else txt = tr("moves_from", { sq: sqName(movePos.f, movePos.r), n: n, squares: tr(n > 1 ? "sq_many" : "sq_one") }) +
+      (res.caps.length ? tr("moves_caps", { c: res.caps.length }) : ".") + tr("moves_end");
+    document.getElementById("moves-count").textContent = txt;
+    document.getElementById("legend-capture").hidden = moveType !== "pawn";
+    paintSquares();
+  }
+
+  function placeMovePiece() {
+    if (movePiece) movesGroup.remove(movePiece);
+    movePiece = makePiece(moveType, pieceColor);
+    orient(movePiece, moveType, pieceColor);
+    movePiece.position.set(sx(movePos.f), TOP, sz(movePos.r));
+    movesGroup.add(movePiece);
+  }
+
+  function setMoveType(type) {
+    moveType = type;
+    movePos = startSquare(type);
+    placeMovePiece();
+    updateMovesTitle();
+    Array.prototype.forEach.call(document.querySelectorAll("#moves-chips .chip"), function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.piece === type));
+    });
+    refreshMoves();
+  }
+
+  /* ---------- Caméra ---------- */
+  var goalPos = new THREE.Vector3(), goalTarget = new THREE.Vector3(), tweening = false;
+  function goCamera(pos, target, instant) {
+    goalPos.copy(pos); goalTarget.copy(target);
+    if (instant) { camera.position.copy(pos); controls.target.copy(target); tweening = false; }
+    else tweening = true;
+  }
+  controls.addEventListener("start", function () { tweening = false; });
+
+  function fitDistance(halfWidth) {
+    var t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    return halfWidth / t;
+  }
+  function cameraForMode(instant) {
+    var d;
+    if (mode === "board" || mode === "moves" || mode === "play" || mode === "workshop" || isLearn(mode)) {
+      d = Math.max(11, fitDistance(5.6));
+      goCamera(new THREE.Vector3(0, d * 0.82, ((mode === "play" || mode === "workshop") && flipped ? -1 : 1) * d * 0.7), new THREE.Vector3(0, 0, 0), instant);
+    } else if (pieceSel === "all") {
+      d = Math.max(9, fitDistance(7.6));
+      goCamera(new THREE.Vector3(0, d * 0.3, d), new THREE.Vector3(0, 0.8, 0), instant);
+    } else {
+      var x = pieceX[pieceSel];
+      goCamera(new THREE.Vector3(x, 1.7, 5.6), new THREE.Vector3(x, 0.95, 0), instant);
+    }
+  }
+
+  /* ======================================================================
+     Calques de pièces : partie en direct (Django) et leçons (étapes)
+     ====================================================================== */
+  var NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+  var START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  var liveAnims = [];
+  var flipped = false;
+  try { flipped = localStorage.getItem("chess_side") === "black"; } catch (e) {}
+
+  function createLayer() {
+    var g = new THREE.Group();
+    boardGroup.add(g);
+    return { group: g, current: {} };
+  }
+  function parseFen(str) {
+    var out = {}, rows = str.split(" ")[0].split("/");
+    for (var i = 0; i < 8; i++) {
+      var r = 7 - i, f = 0;
+      for (var k = 0; k < rows[i].length; k++) {
+        var ch = rows[i][k];
+        if (/\d/.test(ch)) f += +ch;
+        else { out[f + "," + r] = ch; f++; }
+      }
+    }
+    return out;
+  }
+  function syncLayer(layer, newMap) {
+    var next = {}, removed = [];
+    Object.keys(layer.current).forEach(function (key) {
+      if (newMap[key] === layer.current[key].ch) next[key] = layer.current[key];
+      else removed.push(key);
+    });
+    var pool = removed.map(function (k) {
+      return { ch: layer.current[k].ch, pos: layer.current[k].obj.position.clone() };
+    });
+    removed.forEach(function (k) {
+      var o = layer.current[k].obj;
+      layer.group.remove(o);
+      o.traverse(function (n) { if (n.geometry) n.geometry.dispose(); });
+    });
+    Object.keys(newMap).forEach(function (key) {
+      if (next[key]) return;
+      var ch = newMap[key];
+      var color = ch === ch.toUpperCase() ? "white" : "black";
+      var type = NAMES[ch.toLowerCase()];
+      var p = makePiece(type, color);
+      orient(p, type, color);
+      var parts = key.split(","), f = +parts[0], r = +parts[1];
+      p.position.set(sx(f), TOP, sz(r));
+      p.userData.key = key;
+      var to = p.position.clone();
+      var best = -1, bestD = Infinity;
+      pool.forEach(function (x, i) {
+        var d = x.pos.distanceTo(to);
+        if (x.ch === ch && d < bestD) { best = i; bestD = d; }
+      });
+      if (best >= 0) {
+        var from = pool.splice(best, 1)[0].pos;
+        p.position.copy(from);
+        liveAnims.push({ obj: p, from: from, to: to, t: 0, hop: type === "knight" });
+      }
+      layer.group.add(p);
+      next[key] = { ch: ch, obj: p };
+    });
+    layer.current = next;
+  }
+
+  /* ---------- Partie en direct ---------- */
+  var pieceLayer = createLayer();
+  var playSel = null;        // { f: 0..7, r: 0..7 }
+  var liveFen = START_FEN;
+  var liveStatus = "playing";
+  var liveLast = null;       // "e2e4"
+  var liveKing = null;       // "f,r" du roi en échec
+  var disconnected = false;
+  var lastErr = null;        // dernier message d’erreur du serveur
+
+  function showErr() {
+    var el = document.getElementById("msg");
+    if (!lastErr) { el.textContent = ""; return; }
+    var key = "err_" + lastErr.code;
+    el.textContent = I18N.fr[key] !== undefined ? tr(key) : (lastErr.message || "");
+  }
+
+  function statusInfo() {
+    var white = liveFen.split(" ")[1] === "w";
+    var turn = tr(white ? "st_white" : "st_black");
+    if (liveStatus === "checkmate") {
+      var win = tr(white ? "st_black_wins" : "st_white_wins");
+      return { text: tr("st_mate") + " " + win, banner: tr("st_mate") + " " + win, kind: "mate" };
+    }
+    if (liveStatus === "stalemate") return { text: tr("st_stalemate"), banner: tr("st_stalemate"), kind: "draw" };
+    if (liveStatus === "draw") return { text: tr("st_draw"), banner: tr("st_draw"), kind: "draw" };
+    if (liveStatus === "check") return { text: tr("st_check") + " " + turn, banner: tr("st_check"), kind: "check" };
+    return { text: turn, banner: null, kind: "" };
+  }
+  function updateStatusUI() {
+    if (disconnected) { setPlayText(tr("st_disconnected")); return; }
+    var info = statusInfo();
+    document.getElementById("play-status").innerHTML = "<strong>" + info.text + "</strong>";
+    var bn = document.getElementById("banner");
+    bn.hidden = !(mode === "play" && info.banner);
+    bn.textContent = info.banner || "";
+    bn.className = "banner " + info.kind;
+  }
+  function setPlayText(text) {
+    document.getElementById("play-status").innerHTML = "<strong>" + text + "</strong>";
+  }
+
+  var ws = null, retry = null;
+  function connect() {
+    var proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(proto + "://" + location.host + "/ws/board/" + ROOM + "/");
+    ws.onopen = function () { disconnected = false; updateStatusUI(); };
+    ws.onclose = function () {
+      disconnected = true;
+      updateStatusUI();
+      clearTimeout(retry);
+      retry = setTimeout(connect, 2000);
+    };
+    ws.onmessage = function (e) {
+      var data = JSON.parse(e.data);
+      if (data.type === "state") {
+        liveFen = data.fen;
+        liveStatus = data.status || "playing";
+        liveLast = data.last || null;
+        playSel = null;
+        var map = parseFen(liveFen);
+        syncLayer(pieceLayer, map);
+        liveKing = null;
+        if (liveStatus === "check" || liveStatus === "checkmate") {
+          var kc = liveFen.split(" ")[1] === "w" ? "K" : "k";
+          Object.keys(map).forEach(function (key) { if (map[key] === kc) liveKing = key; });
+        }
+        paintSquares();
+        updateStatusUI();
+        lastErr = null; showErr();
+      } else if (data.type === "wb") {
+        wbReceive(data);
+      } else if (data.type === "nav") {
+        applyNav(data);
+      } else if (data.type === "error") {
+        lastErr = data; showErr();
+      }
+    };
+  }
+  function sendLive(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  function isWhitePiece(ch) { return ch === ch.toUpperCase(); }
+  function handlePlaySquare(f, r) {
+    if (!isTeacher) return;
+    lastErr = null; showErr();
+    var here = pieceLayer.current[f + "," + r];
+    if (playSel === null) {
+      if (here) playSel = { f: f, r: r };
+    } else if (playSel.f === f && playSel.r === r) {
+      playSel = null;
+    } else {
+      var from = pieceLayer.current[playSel.f + "," + playSel.r];
+      if (from && here && isWhitePiece(from.ch) === isWhitePiece(here.ch)) {
+        playSel = { f: f, r: r };
+      } else {
+        var uci = FILES[playSel.f] + (playSel.r + 1) + FILES[f] + (r + 1);
+        if (from && ((from.ch === "P" && r === 7) || (from.ch === "p" && r === 0))) uci += "q";
+        sendLive({ type: "move", uci: uci });
+        playSel = null;
+      }
+    }
+    paintSquares();
+  }
+  function playClick() {
+    var hit = raycaster.intersectObjects(pieceLayer.group.children.concat(squares), true)[0];
+    if (!hit) return;
+    var o = hit.object;
+    while (o && o.userData.key === undefined && o.userData.f === undefined) o = o.parent;
+    if (!o) return;
+    if (o.userData.key !== undefined) {
+      var p = o.userData.key.split(",");
+      handlePlaySquare(+p[0], +p[1]);
+    } else {
+      handlePlaySquare(o.userData.f, o.userData.r);
+    }
+  }
+
+  var undoBtn = document.getElementById("undo-btn");
+  var newGameBtn = document.getElementById("newgame-btn");
+  if (undoBtn) undoBtn.addEventListener("click", function () { sendLive({ type: "undo" }); });
+  if (newGameBtn) newGameBtn.addEventListener("click", function () {
+    var bf = document.getElementById("black-first");
+    sendLive(bf && bf.checked ? { type: "reset", first: "black" } : { type: "reset" });
+  });
+
+  /* ---------- Leçons pas à pas : mat, tactiques, stratégie ---------- */
+  var LESSONS = {"mate":[{"title":{"fr":"Échec, mat ou pat ?","en":"Check, checkmate or stalemate?","es":"¿Jaque, jaque mate o ahogado?"},"steps":[{"fen":"4k3/8/8/8/8/8/4R3/4K3 b - - 0 1","text":{"fr":"L’échec : le roi noir (rouge) est attaqué par la tour (jaune). Il doit tout de suite se mettre à l’abri : bouger, bloquer ou prendre l’attaquant.","en":"Check: the black king (red) is attacked by the rook (yellow). It must get out of danger right away: move, block, or capture the attacker.","es":"Jaque: el rey negro (rojo) es atacado por la torre (amarillo). Debe ponerse a salvo de inmediato: moverse, bloquear o capturar a la pieza que ataca."},"y":["e2"],"r":["e8"],"g":[]},{"fen":"R5k1/5ppp/8/8/8/8/8/4K3 b - - 0 1","text":{"fr":"Échec et mat : le roi est attaqué et rien ne peut le sauver. La partie est finie, les blancs gagnent.","en":"Checkmate: the king is attacked and nothing can save it. The game is over and White wins.","es":"Jaque mate: el rey está atacado y nada puede salvarlo. La partida terminó y ganan las blancas."},"y":["a8"],"r":["g8"],"g":[]},{"fen":"7k/5Q2/6K1/8/8/8/8/8 b - - 0 1","text":{"fr":"Pat : le roi n’est pas attaqué, mais le joueur n’a aucun coup possible. La partie est nulle (égalité).","en":"Stalemate: the king is not attacked, but the player has no legal move. The game is a draw (a tie).","es":"Ahogado: el rey no está atacado, pero el jugador no tiene ninguna jugada posible. La partida es tablas (empate)."},"y":["f7","g6"],"r":["h8"],"g":[]}]},{"title":{"fr":"Le mat du couloir","en":"Back-rank mate","es":"Mate del pasillo"},"steps":[{"fen":"6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1","text":{"fr":"Le roi noir est enfermé derrière ses propres pions. Les blancs ont une tour sur la première rangée.","en":"The black king is trapped behind its own pawns. White has a rook on the first rank.","es":"El rey negro está encerrado detrás de sus propios peones. Las blancas tienen una torre en la primera fila."},"y":["a1"],"r":["g8","f7","g7","h7"],"g":[]},{"fen":"R5k1/5ppp/8/8/8/8/8/4K3 b - - 1 1","text":{"fr":"Ta8# : la tour donne échec sur la dernière rangée. Le roi ne peut pas fuir, car ses pions bloquent f7, g7 et h7.","en":"Ra8#: the rook gives check on the back rank. The king cannot escape because its own pawns block f7, g7 and h7.","es":"Ta8#: la torre da jaque en la última fila. El rey no puede huir, porque sus peones bloquean f7, g7 y h7."},"y":["a8"],"r":["g8"],"g":[]}]},{"title":{"fr":"Le mat du berger","en":"Scholar’s mate","es":"Mate del pastor"},"steps":[{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","text":{"fr":"Le mat le plus connu des débutants, en quatre coups. Les blancs visent le point faible f7, protégé seulement par le roi.","en":"The best-known mate for beginners, in four moves. White aims at the weak point f7, defended only by the king.","es":"El mate más conocido de los principiantes, en cuatro jugadas. Las blancas apuntan al punto débil f7, defendido solo por el rey."},"y":[],"r":[],"g":[]},{"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","text":{"fr":"1. e4 : un pion au centre, et la dame et le fou ont de la place.","en":"1. e4: a pawn in the center, and the queen and bishop get room to move.","es":"1. e4: un peón en el centro, y la dama y el alfil ganan espacio."},"y":[],"r":[],"g":["e4"]},{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2","text":{"fr":"1... e5 : les noirs répondent de la même façon.","en":"1... e5: Black answers the same way.","es":"1... e5: las negras responden de la misma manera."},"y":[],"r":[],"g":["e5"]},{"fen":"rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2","text":{"fr":"2. Fc4 : le fou vise f7, la case la plus fragile des noirs.","en":"2. Bc4: the bishop aims at f7, Black’s weakest square.","es":"2. Ac4: el alfil apunta a f7, la casilla más frágil de las negras."},"y":["c4"],"r":["f7"],"g":[]},{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3","text":{"fr":"2... Cc6 : les noirs développent un cavalier, sans voir le danger.","en":"2... Nc6: Black develops a knight without seeing the danger.","es":"2... Cc6: las negras desarrollan un caballo sin ver el peligro."},"y":[],"r":[],"g":[]},{"fen":"r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3","text":{"fr":"3. Dh5 : la dame attaque aussi f7. Deux attaquants contre un seul défenseur.","en":"3. Qh5: the queen also attacks f7. Two attackers against a single defender.","es":"3. Dh5: la dama también ataca f7. Dos atacantes contra un solo defensor."},"y":["h5","c4"],"r":["f7"],"g":[]},{"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4","text":{"fr":"3... Cf6?? : les noirs attaquent la dame, mais oublient de défendre f7.","en":"3... Nf6??: Black attacks the queen but forgets to defend f7.","es":"3... Cf6??: las negras atacan a la dama pero olvidan defender f7."},"y":[],"r":[],"g":[]},{"fen":"r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4","text":{"fr":"4. Dxf7# : échec et mat ! Le fou protège la dame, donc le roi ne peut pas la prendre.","en":"4. Qxf7#: checkmate! The bishop protects the queen, so the king cannot capture it.","es":"4. Dxf7#: ¡jaque mate! El alfil protege a la dama, así que el rey no puede capturarla."},"y":["f7","c4"],"r":["e8"],"g":[]}]},{"title":{"fr":"Le mat de l’escalier","en":"The ladder mate","es":"El mate de la escalera"},"steps":[{"fen":"6k1/8/8/8/8/8/1R6/R3K3 w - - 0 1","text":{"fr":"Deux tours qui montent comme un escalier : une tour enferme le roi, l’autre donne le mat.","en":"Two rooks climbing like a staircase: one rook traps the king, the other delivers mate.","es":"Dos torres que suben como una escalera: una torre encierra al rey y la otra da el mate."},"y":["a1","b2"],"r":["g8"],"g":[]},{"fen":"6k1/R7/8/8/8/8/1R6/4K3 b - - 1 1","text":{"fr":"1. Ta7 : la tour coupe la 7e rangée. Le roi noir ne peut plus quitter la dernière rangée.","en":"1. Ra7: the rook cuts off the 7th rank. The black king can no longer leave the back rank.","es":"1. Ta7: la torre corta la séptima fila. El rey negro ya no puede salir de la última fila."},"y":["a7"],"r":["g8"],"g":[]},{"fen":"5k2/R7/8/8/8/8/1R6/4K3 w - - 2 2","text":{"fr":"1... Rf8 : le roi se déplace, mais reste sur la dernière rangée.","en":"1... Kf8: the king moves but stays on the back rank.","es":"1... Rf8: el rey se mueve, pero sigue en la última fila."},"y":[],"r":[],"g":[]},{"fen":"1R3k2/R7/8/8/8/8/8/4K3 b - - 3 2","text":{"fr":"2. Tb8# : la deuxième tour donne échec sur la dernière rangée. Mat !","en":"2. Rb8#: the second rook checks on the back rank. Checkmate!","es":"2. Tb8#: la segunda torre da jaque en la última fila. ¡Mate!"},"y":["b8","a7"],"r":["f8"],"g":[]}]},{"title":{"fr":"Le mat de la dame et du roi","en":"Queen and king mate","es":"Mate de dama y rey"},"steps":[{"fen":"k7/8/1K6/8/8/8/8/7Q w - - 0 1","text":{"fr":"La dame ne peut pas mater seule, mais avec le roi à côté, elle y arrive. Ici le roi blanc surveille les cases a7 et b7.","en":"The queen cannot mate alone, but with the king nearby she can. Here the white king guards the squares a7 and b7.","es":"La dama no puede dar mate sola, pero con el rey cerca sí. Aquí el rey blanco vigila las casillas a7 y b7."},"y":["h1","b6"],"r":["a8"],"g":[]},{"fen":"k6Q/8/1K6/8/8/8/8/8 b - - 1 1","text":{"fr":"Dh8# : la dame attaque le roi sur la 8e rangée, et le roi blanc ferme toutes les cases de fuite. Mat !","en":"Qh8#: the queen attacks the king along the 8th rank, and the white king closes every escape square. Checkmate!","es":"Dh8#: la dama ataca al rey en la octava fila y el rey blanco cierra todas las casillas de escape. ¡Mate!"},"y":["h8","b6"],"r":["a8"],"g":[]}]}],"tactics":[{"title":{"fr":"La fourchette (cavalier)","en":"The fork (knight)","es":"La horquilla (caballo)"},"steps":[{"fen":"r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1","text":{"fr":"Une fourchette : une seule pièce attaque deux pièces en même temps. Le cavalier adore ça. Ici il va attaquer le roi et la tour.","en":"A fork: one piece attacks two pieces at the same time. Knights love this. Here the knight will attack the king and the rook.","es":"Una horquilla: una sola pieza ataca a dos piezas a la vez. A los caballos les encanta. Aquí el caballo va a atacar al rey y a la torre."},"y":["d5"],"r":["a8","e8"],"g":[]},{"fen":"r3k3/2N5/8/8/8/8/8/4K3 b - - 1 1","text":{"fr":"Cc7+ : le cavalier donne échec au roi ET attaque la tour a8.","en":"Nc7+: the knight checks the king AND attacks the rook on a8.","es":"Cc7+: el caballo da jaque al rey Y ataca a la torre de a8."},"y":["c7"],"r":["a8","e8"],"g":[]},{"fen":"r7/2Nk4/8/8/8/8/8/4K3 w - - 2 2","text":{"fr":"Le roi doit parer l’échec. La tour reste sans défense.","en":"The king must deal with the check. The rook is left undefended.","es":"El rey debe salir del jaque. La torre se queda sin defensa."},"y":["c7"],"r":["a8"],"g":[]},{"fen":"N7/3k4/8/8/8/8/8/4K3 b - - 0 2","text":{"fr":"Cxa8 : les blancs gagnent la tour. Une fourchette bien placée gagne du matériel.","en":"Nxa8: White wins the rook. A well-placed fork wins material.","es":"Cxa8: las blancas ganan la torre. Una horquilla bien colocada gana material."},"y":["a8"],"r":[],"g":[]}]},{"title":{"fr":"La fourchette de pion","en":"The pawn fork","es":"La horquilla de peón"},"steps":[{"fen":"4k3/8/8/2n1r3/8/8/3P4/7K w - - 0 1","text":{"fr":"Même un petit pion peut faire une fourchette. Le pion blanc est en d2, les noirs ont un cavalier en c5 et une tour en e5.","en":"Even a small pawn can make a fork. The white pawn is on d2; Black has a knight on c5 and a rook on e5.","es":"Hasta un peón pequeño puede hacer una horquilla. El peón blanco está en d2; las negras tienen un caballo en c5 y una torre en e5."},"y":["d2"],"r":["c5","e5"],"g":[]},{"fen":"4k3/8/8/2n1r3/3P4/8/8/7K b - - 0 1","text":{"fr":"d4 : le pion attaque le cavalier ET la tour en même temps.","en":"d4: the pawn attacks the knight AND the rook at the same time.","es":"d4: el peón ataca al caballo Y a la torre al mismo tiempo."},"y":["d4"],"r":["c5","e5"],"g":[]},{"fen":"4k3/8/4r3/2n5/3P4/8/8/7K w - - 1 2","text":{"fr":"Les noirs sauvent la tour, mais le cavalier reste attaqué.","en":"Black saves the rook, but the knight is still attacked.","es":"Las negras salvan la torre, pero el caballo sigue atacado."},"y":["d4"],"r":["c5"],"g":[]},{"fen":"4k3/8/4r3/2P5/8/8/8/7K b - - 0 2","text":{"fr":"dxc5 : les blancs gagnent le cavalier.","en":"dxc5: White wins the knight.","es":"dxc5: las blancas ganan el caballo."},"y":["c5"],"r":[],"g":[]}]},{"title":{"fr":"Le clouage","en":"The pin","es":"La clavada"},"steps":[{"fen":"4k3/8/2n5/1B1P4/8/8/8/4K3 w - - 0 1","text":{"fr":"Un clouage : une pièce ne peut pas bouger, parce qu’elle protège une pièce plus importante derrière elle. Ici le fou cloue le cavalier contre le roi.","en":"A pin: a piece cannot move because it is shielding a more important piece behind it. Here the bishop pins the knight against the king.","es":"Una clavada: una pieza no puede moverse porque protege a otra más importante que está detrás. Aquí el alfil clava al caballo contra el rey."},"y":["b5","d5"],"r":["c6","e8"],"g":[]},{"fen":"4k3/8/2P5/1B6/8/8/8/4K3 b - - 0 1","text":{"fr":"dxc6 : le cavalier cloué ne pouvait ni bouger ni se défendre. Les blancs gagnent une pièce.","en":"dxc6: the pinned knight could neither move nor defend itself. White wins a piece.","es":"dxc6: el caballo clavado no podía moverse ni defenderse. Las blancas ganan una pieza."},"y":["c6"],"r":[],"g":[]}]},{"title":{"fr":"L’enfilade","en":"The skewer","es":"La ensartada"},"steps":[{"fen":"4k2q/8/8/8/8/8/8/R3K3 w - - 0 1","text":{"fr":"Une enfilade : on attaque une pièce importante, qui doit s’écarter et laisse la pièce derrière elle sans protection. La tour va attaquer le roi, avec la dame noire cachée derrière.","en":"A skewer: you attack an important piece that must step aside, leaving the piece behind it unprotected. The rook will attack the king, with the black queen hidden behind.","es":"Una ensartada: se ataca una pieza importante que debe apartarse y deja sin protección a la pieza que está detrás. La torre atacará al rey, con la dama negra escondida detrás."},"y":["a1"],"r":["e8","h8"],"g":[]},{"fen":"R3k2q/8/8/8/8/8/8/4K3 b - - 1 1","text":{"fr":"Ta8+ : la tour donne échec sur toute la 8e rangée. La dame noire est derrière le roi.","en":"Ra8+: the rook checks along the whole 8th rank. The black queen is behind the king.","es":"Ta8+: la torre da jaque en toda la octava fila. La dama negra está detrás del rey."},"y":["a8"],"r":["e8","h8"],"g":[]},{"fen":"R6q/3k4/8/8/8/8/8/4K3 w - - 2 2","text":{"fr":"Le roi s’écarte, et la dame se retrouve face à la tour.","en":"The king steps aside, and the queen now faces the rook.","es":"El rey se aparta y la dama queda frente a la torre."},"y":["a8"],"r":["h8"],"g":[]},{"fen":"7R/3k4/8/8/8/8/8/4K3 b - - 0 2","text":{"fr":"Txh8 : la tour prend la dame. L’enfilade fait gagner la pièce la plus forte des noirs.","en":"Rxh8: the rook captures the queen. The skewer wins Black’s strongest piece.","es":"Txh8: la torre captura a la dama. La ensartada gana la pieza más fuerte de las negras."},"y":["h8"],"r":[],"g":[]}]},{"title":{"fr":"L’attaque à la découverte","en":"The discovered attack","es":"El ataque descubierto"},"steps":[{"fen":"4k3/8/8/3q4/4B3/8/8/4RK2 w - - 0 1","text":{"fr":"On déplace une pièce pour libérer l’attaque d’une autre. Ici le fou cache la tour : s’il bouge, la tour donne échec.","en":"You move one piece to unleash the attack of another. Here the bishop hides the rook: if it moves, the rook gives check.","es":"Se mueve una pieza para liberar el ataque de otra. Aquí el alfil tapa a la torre: si se mueve, la torre da jaque."},"y":["e4","e1"],"r":["d5","e8"],"g":[]},{"fen":"4k3/8/8/3B4/8/8/8/4RK2 b - - 0 1","text":{"fr":"Fxd5+ : le fou prend la dame, et en partant il découvre la tour qui donne échec.","en":"Bxd5+: the bishop captures the queen, and by leaving it uncovers the rook, which gives check.","es":"Axd5+: el alfil captura a la dama y, al irse, descubre la torre que da jaque."},"y":["d5","e1"],"r":["e8"],"g":[]},{"fen":"8/3k4/8/3B4/8/8/8/4RK2 w - - 1 2","text":{"fr":"Les noirs doivent parer l’échec, et n’ont pas le temps de reprendre. Les blancs ont gagné la dame.","en":"Black must deal with the check and has no time to recapture. White has won the queen.","es":"Las negras deben salir del jaque y no tienen tiempo de recapturar. Las blancas han ganado la dama."},"y":["d5"],"r":[],"g":[]}]}],"strategy":[{"title":{"fr":"Les 3 règles de l’ouverture","en":"The 3 opening rules","es":"Las 3 reglas de la apertura"},"steps":[{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","text":{"fr":"Au début de la partie, trois règles d’or : 1) contrôler le centre, 2) sortir ses pièces, 3) mettre son roi à l’abri. Les quatre cases vertes sont le centre.","en":"At the start of the game, three golden rules: 1) control the center, 2) develop your pieces, 3) put your king to safety. The four green squares are the center.","es":"Al comienzo de la partida, tres reglas de oro: 1) controlar el centro, 2) sacar las piezas, 3) poner el rey a salvo. Las cuatro casillas verdes son el centro."},"y":[],"r":[],"g":["d4","e4","d5","e5"]},{"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","text":{"fr":"Règle 1 : on occupe le centre avec un pion. De là, il contrôle d5 et f5.","en":"Rule 1: occupy the center with a pawn. From there it controls d5 and f5.","es":"Regla 1: se ocupa el centro con un peón. Desde allí controla d5 y f5."},"y":[],"r":[],"g":["d4","e4","d5","e5"]},{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2","text":{"fr":"Les noirs font pareil : le centre est disputé.","en":"Black does the same: the center is contested.","es":"Las negras hacen lo mismo: el centro está en disputa."},"y":[],"r":[],"g":["d4","e4","d5","e5"]},{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","text":{"fr":"Règle 2 : on sort les cavaliers en premier. Ici le cavalier contrôle le centre et attaque e5.","en":"Rule 2: develop the knights first. Here the knight controls the center and attacks e5.","es":"Regla 2: se sacan primero los caballos. Aquí el caballo controla el centro y ataca e5."},"y":["f3"],"r":[],"g":[]},{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","text":{"fr":"Les noirs défendent e5 et sortent aussi leur cavalier.","en":"Black defends e5 and also develops a knight.","es":"Las negras defienden e5 y también sacan su caballo."},"y":["c6"],"r":[],"g":[]},{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3","text":{"fr":"Puis on sort les fous, sur de bonnes diagonales. Ce fou vise f7.","en":"Then develop the bishops on good diagonals. This bishop aims at f7.","es":"Luego se sacan los alfiles por buenas diagonales. Este alfil apunta a f7."},"y":["c4"],"r":[],"g":[]},{"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","text":{"fr":"Les noirs développent leur fou de la même manière.","en":"Black develops its bishop in the same way.","es":"Las negras desarrollan su alfil de la misma manera."},"y":["c5"],"r":[],"g":[]},{"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4","text":{"fr":"Règle 3 : le roque. Le roi va en sécurité dans le coin et la tour entre dans le jeu.","en":"Rule 3: castling. The king goes to safety in the corner and the rook enters the game.","es":"Regla 3: el enroque. El rey se pone a salvo en la esquina y la torre entra en juego."},"y":["g1","f1"],"r":[],"g":[]},{"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 6 5","text":{"fr":"Les noirs développent leur deuxième cavalier. Ils roqueront ensuite.","en":"Black develops its second knight. It will castle next.","es":"Las negras desarrollan su segundo caballo. Después enrocarán."},"y":["f6"],"r":[],"g":[]}]},{"title":{"fr":"Le roque (petit et grand)","en":"Castling (short and long)","es":"El enroque (corto y largo)"},"steps":[{"fen":"r3k2r/pppqbppp/2np1n2/4p3/4P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 1","text":{"fr":"Le roque est le seul coup où l’on déplace deux pièces : le roi et une tour. Il en existe deux : le petit roque (côté roi) et le grand roque (côté dame). Ici, les blancs peuvent faire les deux.","en":"Castling is the only move where you move two pieces: the king and a rook. There are two kinds: short castling (kingside) and long castling (queenside). Here White can do both.","es":"El enroque es la única jugada en la que se mueven dos piezas: el rey y una torre. Hay dos tipos: el enroque corto (lado del rey) y el enroque largo (lado de la dama). Aquí las blancas pueden hacer los dos."},"y":["e1","a1","h1"],"r":[],"g":[]},{"fen":"r3k2r/pppqbppp/2np1n2/4p3/4P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 1","text":{"fr":"Conditions : 1) le roi et la tour n’ont jamais bougé ; 2) il n’y a aucune pièce entre eux ; 3) le roi n’est pas en échec, ne traverse pas une case attaquée et n’arrive pas sur une case attaquée.","en":"Conditions: 1) the king and the rook have never moved; 2) there are no pieces between them; 3) the king is not in check, does not pass through an attacked square and does not land on one.","es":"Condiciones: 1) el rey y la torre nunca se han movido; 2) no hay piezas entre ellos; 3) el rey no está en jaque, no pasa por una casilla atacada ni llega a una casilla atacada."},"y":["e1","a1","h1"],"r":["f1","g1","d1","c1","b1"],"g":[]},{"fen":"r3k2r/pppqbppp/2np1n2/4p3/4P3/2NPBN2/PPPQ1PPP/R4RK1 b kq - 1 1","text":{"fr":"Petit roque (O-O) : le roi saute de deux cases vers la tour h1, et la tour passe de l’autre côté du roi. Le roi finit en g1, la tour en f1. On dit « petit » car la tour fait peu de chemin.","en":"Short castling (O-O): the king jumps two squares toward the h1 rook, and the rook goes to the other side of the king. The king ends on g1, the rook on f1. It is called “short” because the rook travels a short way.","es":"Enroque corto (O-O): el rey salta dos casillas hacia la torre de h1 y la torre pasa al otro lado del rey. El rey termina en g1 y la torre en f1. Se llama «corto» porque la torre recorre poco camino."},"y":["g1","f1"],"r":[],"g":[]},{"fen":"r3k2r/pppqbppp/2np1n2/4p3/4P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 1","text":{"fr":"Revenons en arrière. Voici le grand roque, du côté de la dame : le roi ira en c1 et la tour en d1.","en":"Let’s go back. Here is long castling, on the queen’s side: the king will go to c1 and the rook to d1.","es":"Volvamos atrás. Este es el enroque largo, del lado de la dama: el rey irá a c1 y la torre a d1."},"y":["e1","a1"],"r":[],"g":["c1","d1"]},{"fen":"r3k2r/pppqbppp/2np1n2/4p3/4P3/2NPBN2/PPPQ1PPP/2KR3R b kq - 1 1","text":{"fr":"Grand roque (O-O-O) : le roi saute de deux cases vers la tour a1, et la tour passe de l’autre côté du roi. Le roi finit en c1, la tour en d1. On dit « grand » car la tour fait plus de chemin (trois cases).","en":"Long castling (O-O-O): the king jumps two squares toward the a1 rook, and the rook goes to the other side of the king. The king ends on c1, the rook on d1. It is called “long” because the rook travels farther (three squares).","es":"Enroque largo (O-O-O): el rey salta dos casillas hacia la torre de a1 y la torre pasa al otro lado del rey. El rey termina en c1 y la torre en d1. Se llama «largo» porque la torre recorre más camino (tres casillas)."},"y":["c1","d1"],"r":[],"g":[]}]},{"title":{"fr":"Les colonnes ouvertes","en":"Open files","es":"Las columnas abiertas"},"steps":[{"fen":"3rk3/ppp2ppp/8/8/8/8/PPP2PPP/3RK3 w - - 0 1","text":{"fr":"Une colonne sans aucun pion s’appelle une colonne ouverte. Les tours y sont très puissantes, car rien ne les arrête. Ici la colonne d (en vert) est ouverte.","en":"A file with no pawns on it is called an open file. Rooks are very powerful there, because nothing stops them. Here the d-file (in green) is open.","es":"Una columna sin ningún peón se llama columna abierta. Las torres son muy poderosas allí, porque nada las detiene. Aquí la columna d (en verde) está abierta."},"y":["d1","d8"],"r":[],"g":["d2","d3","d4","d5","d6","d7"]}]},{"title":{"fr":"Les pions : forts et faibles","en":"Pawns: strong and weak","es":"Los peones: fuertes y débiles"},"steps":[{"fen":"4k3/5ppp/8/8/8/2P5/P1P1PPPP/4K3 w - - 0 1","text":{"fr":"Les pions forment la structure de la partie. Regardons les pions blancs : certains sont forts, d’autres faibles.","en":"Pawns form the structure of the game. Let’s look at the white pawns: some are strong, others weak.","es":"Los peones forman la estructura de la partida. Veamos los peones blancos: unos son fuertes y otros débiles."},"y":[],"r":[],"g":[]},{"fen":"4k3/5ppp/8/8/8/2P5/P1P1PPPP/4K3 w - - 0 1","text":{"fr":"Pions doublés : deux pions sur la même colonne se gênent et ne peuvent pas se protéger entre eux. C’est un défaut.","en":"Doubled pawns: two pawns on the same file get in each other’s way and cannot protect each other. This is a weakness.","es":"Peones doblados: dos peones en la misma columna se estorban y no pueden protegerse entre sí. Es un defecto."},"y":[],"r":["c2","c3"],"g":[]},{"fen":"4k3/5ppp/8/8/8/2P5/P1P1PPPP/4K3 w - - 0 1","text":{"fr":"Pion isolé : il n’a aucun pion voisin pour le protéger. Il est faible et doit être défendu par une pièce.","en":"Isolated pawn: it has no neighboring pawn to protect it. It is weak and a piece must defend it.","es":"Peón aislado: no tiene ningún peón vecino que lo proteja. Es débil y una pieza debe defenderlo."},"y":[],"r":["a2"],"g":[]},{"fen":"4k3/5ppp/8/8/8/2P5/P1P1PPPP/4K3 w - - 0 1","text":{"fr":"Pions liés : côte à côte, ils se protègent entre eux. C’est solide.","en":"Connected pawns: side by side, they protect each other. This is solid.","es":"Peones unidos: lado a lado, se protegen entre sí. Es sólido."},"y":[],"r":[],"g":["e2","f2","g2","h2"]},{"fen":"4k3/5ppp/8/8/8/2P5/P1P1PPPP/4K3 w - - 0 1","text":{"fr":"Pions passés : aucun pion adverse devant eux ni sur les colonnes voisines. Ils peuvent avancer jusqu’à la promotion. C’est un grand atout.","en":"Passed pawns: no enemy pawn in front of them or on neighboring files. They can advance all the way to promotion. This is a big asset.","es":"Peones pasados: ningún peón rival delante de ellos ni en las columnas vecinas. Pueden avanzar hasta la promoción. Es una gran ventaja."},"y":[],"r":[],"g":["a2","c3"]}]},{"title":{"fr":"La finale : promouvoir un pion","en":"The endgame: promoting a pawn","es":"El final: promocionar un peón"},"steps":[{"fen":"8/4P1k1/8/8/8/8/8/4K3 w - - 0 1","text":{"fr":"En finale, il reste peu de pièces. Le but est souvent de faire avancer un pion jusqu’à la dernière rangée. Le pion e7 est à un pas de la promotion.","en":"In the endgame few pieces remain. The goal is often to push a pawn to the last rank. The e7 pawn is one step from promotion.","es":"En el final quedan pocas piezas. El objetivo suele ser avanzar un peón hasta la última fila. El peón de e7 está a un paso de la promoción."},"y":["e7"],"r":[],"g":["e8"]},{"fen":"4Q3/6k1/8/8/8/8/8/4K3 b - - 0 1","text":{"fr":"e8=D : le pion arrive sur la dernière rangée et devient une dame (on peut aussi choisir une tour, un fou ou un cavalier). Les blancs ont maintenant une dame de plus.","en":"e8=Q: the pawn reaches the last rank and becomes a queen (you may also choose a rook, bishop or knight). White now has an extra queen.","es":"e8=D: el peón llega a la última fila y se convierte en dama (también se puede elegir torre, alfil o caballo). Las blancas tienen ahora una dama más."},"y":["e8"],"r":[],"g":[]}]}]};
+  var LEARN_MODES = { mate: 1, tactics: 1, strategy: 1 };
+  var learnLayer = createLayer();
+  var learnPos = { mate: { l: 0, s: 0 }, tactics: { l: 0, s: 0 }, strategy: { l: 0, s: 0 } };
+  var learnMode = "mate";
+  var learnHL = {};          // "f,r" -> "y" | "r" | "g"
+  function isLearn(m) { return !!LEARN_MODES[m]; }
+  function sqToKey(name) { return FILES.indexOf(name[0]) + "," + (+name[1] - 1); }
+
+  function learnShow() {
+    var pos = learnPos[learnMode], L = LESSONS[learnMode][pos.l], st = L.steps[pos.s];
+    syncLayer(learnLayer, parseFen(st.fen));
+    learnHL = {};
+    ["g", "y", "r"].forEach(function (c) {
+      (st[c] || []).forEach(function (n) { learnHL[sqToKey(n)] = c; });
+    });
+    document.getElementById("learn-title").textContent = L.title[LANG];
+    document.getElementById("learn-text").textContent = st.text[LANG];
+    document.getElementById("learn-count").textContent = L.steps.length > 1
+      ? tr("learn_step", { a: pos.s + 1, b: L.steps.length }) : tr("learn_observe");
+    document.getElementById("learn-prev").disabled = pos.s === 0;
+    document.getElementById("learn-next").disabled = pos.s >= L.steps.length - 1;
+    document.getElementById("learn-prev").hidden = L.steps.length < 2;
+    document.getElementById("learn-next").hidden = L.steps.length < 2;
+    document.getElementById("learn-restart").hidden = L.steps.length < 2;
+    paintSquares();
+  }
+  function learnOpen(m) {
+    learnMode = m;
+    document.getElementById("learn-heading").textContent = tr("learn_h_" + m);
+    var box = document.getElementById("learn-chips");
+    box.innerHTML = "";
+    LESSONS[m].forEach(function (L, i) {
+      var b = document.createElement("button");
+      b.className = "chip"; b.textContent = L.title[LANG]; b.dataset.lesson = i;
+      b.setAttribute("aria-pressed", String(i === learnPos[m].l));
+      box.appendChild(b);
+    });
+    learnShow();
+  }
+  document.getElementById("learn-chips").addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (!b) return;
+    learnPos[learnMode] = { l: +b.dataset.lesson, s: 0 };
+    Array.prototype.forEach.call(this.children, function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    learnShow(); userNav();
+  });
+  document.getElementById("learn-prev").addEventListener("click", function () {
+    var p = learnPos[learnMode]; if (p.s > 0) { p.s--; learnShow(); userNav(); }
+  });
+  document.getElementById("learn-next").addEventListener("click", function () {
+    var p = learnPos[learnMode], n = LESSONS[learnMode][p.l].steps.length;
+    if (p.s < n - 1) { p.s++; learnShow(); userNav(); }
+  });
+  document.getElementById("learn-restart").addEventListener("click", function () {
+    learnPos[learnMode].s = 0; learnShow(); userNav();
+  });
+
+  /* ======================================================================
+     Vue du côté des blancs / des noirs (mémorisée)
+     ====================================================================== */
+  function syncSideButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll(".side-btn"), function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.side === (flipped ? "black" : "white")));
+    });
+  }
+  function setSide(side) {
+    flipped = side === "black";
+    try { localStorage.setItem("chess_side", side); } catch (e) {}
+    syncSideButtons();
+    if (mode === "play" || mode === "workshop") cameraForMode(false);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".side-btn"), function (b) {
+    b.addEventListener("click", function () { setSide(b.dataset.side); });
+  });
+
+  /* ======================================================================
+     Atelier : placer les pièces une par une, partagé avec les élèves
+     ====================================================================== */
+  var wbLayer = createLayer();
+  var wb = { pieces: {}, marks: {} };     // "e6" -> "Q" ; "e6" -> "y" | "r" | "g"
+  var wbHistory = [];
+  var wbTool = "place", wbColor = "white", wbType = "queen", wbMark = "y";
+  var wbSel = null, wbEvent = null, toastTimer = null;
+  var CHAR_OF = { king: "k", queen: "q", rook: "r", bishop: "b", knight: "n", pawn: "p" };
+  var GLYPH = { white: { king: "♔", queen: "♕", rook: "♖", bishop: "♗", knight: "♘", pawn: "♙" },
+                black: { king: "♚", queen: "♛", rook: "♜", bishop: "♝", knight: "♞", pawn: "♟" } };
+
+  function mapToSquares(map) {
+    var out = {};
+    Object.keys(map).forEach(function (k) { var p = k.split(","); out[FILES[+p[0]] + (+p[1] + 1)] = map[k]; });
+    return out;
+  }
+  function wbMap() {
+    var m = {};
+    Object.keys(wb.pieces).forEach(function (sq) { m[FILES.indexOf(sq[0]) + "," + (+sq[1] - 1)] = wb.pieces[sq]; });
+    return m;
+  }
+  function pieceLabel(ch) {
+    return tr("wp_" + NAMES[ch.toLowerCase()] + "_" + (ch === ch.toUpperCase() ? "w" : "b"));
+  }
+  function eventText(ev) {
+    var pc = ev.p ? pieceLabel(ev.p) : "";
+    switch (ev.a) {
+      case "place": return tr("ev_place", { piece: pc, sq: ev.to });
+      case "move":  return tr("ev_move", { piece: pc, from: ev.from, to: ev.to });
+      case "erase": return tr("ev_erase", { piece: pc, sq: ev.to });
+      case "mark":  return tr(ev.on ? "ev_mark_on" : "ev_mark_off", { sq: ev.to });
+      case "clear": return tr("ev_clear");
+      case "reset": return tr("ev_reset");
+      case "load":  return tr("ev_load");
+      case "undo":  return tr("ev_undo");
+    }
+    return "";
+  }
+  function announce(text) {
+    document.getElementById("wb-info").textContent = text;
+    if (mode !== "workshop") return;
+    var el = document.getElementById("toast");
+    el.textContent = text; el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 3000);
+  }
+  function wbList() {
+    var order = ["king", "queen", "rook", "bishop", "knight"], html = "";
+    var squares_ = Object.keys(wb.pieces).sort();
+    ["white", "black"].forEach(function (col) {
+      var upper = col === "white", toks = [], pawns = [];
+      function mine(sq) { var ch = wb.pieces[sq]; return (ch === ch.toUpperCase()) === upper; }
+      order.forEach(function (tp) {
+        squares_.forEach(function (sq) {
+          if (mine(sq) && wb.pieces[sq].toLowerCase() === CHAR_OF[tp]) toks.push(tr("pl_" + tp) + sq);
+        });
+      });
+      squares_.forEach(function (sq) { if (mine(sq) && wb.pieces[sq].toLowerCase() === "p") pawns.push(sq); });
+      html += "<p><strong>" + tr(upper ? "ws_white" : "ws_black") + "</strong> — " + tr("ws_pieces") + ": " +
+        (toks.join(" ") || tr("ws_none")) + " · " + tr("ws_pawns") + ": " + (pawns.join(" ") || tr("ws_none")) + "</p>";
+    });
+    document.getElementById("wb-list").innerHTML = html;
+  }
+  function wbRender() {
+    syncLayer(wbLayer, wbMap());
+    wbList();
+    if (mode === "workshop") paintSquares();
+  }
+  function wbReceive(data) {
+    wb = { pieces: data.pieces || {}, marks: data.marks || {} };
+    wbEvent = data.event || null;
+    wbSel = null;
+    wbRender();
+    if (wbEvent) announce(eventText(wbEvent));
+  }
+  function wbCopy() { return { pieces: Object.assign({}, wb.pieces), marks: Object.assign({}, wb.marks) }; }
+  function wbCommit(next, ev) {
+    wbHistory.push(JSON.stringify(wb));
+    if (wbHistory.length > 60) wbHistory.shift();
+    sendLive({ type: "wb", pieces: next.pieces, marks: next.marks, event: ev });
+  }
+  function wbUndo() {
+    if (!wbHistory.length) return;
+    var prev = JSON.parse(wbHistory.pop());
+    sendLive({ type: "wb", pieces: prev.pieces, marks: prev.marks, event: { a: "undo" } });
+  }
+  function wbAct(sq) {
+    if (!isTeacher) return;
+    var here = wb.pieces[sq], next = wbCopy();
+    if (wbTool === "place") {
+      var ch = wbColor === "white" ? CHAR_OF[wbType].toUpperCase() : CHAR_OF[wbType];
+      next.pieces[sq] = ch;
+      wbCommit(next, { a: "place", p: ch, to: sq });
+    } else if (wbTool === "erase") {
+      if (here) { delete next.pieces[sq]; wbCommit(next, { a: "erase", p: here, to: sq }); }
+      else if (wb.marks[sq]) { delete next.marks[sq]; wbCommit(next, { a: "mark", on: false, to: sq }); }
+      else announce(tr("ev_empty", { sq: sq }));
+    } else if (wbTool === "mark") {
+      if (wb.marks[sq] === wbMark) { delete next.marks[sq]; wbCommit(next, { a: "mark", on: false, to: sq }); }
+      else { next.marks[sq] = wbMark; wbCommit(next, { a: "mark", on: true, to: sq }); }
+    } else {                                   // déplacer
+      if (wbSel === null) {
+        if (here) { wbSel = sq; announce(tr("ev_select", { piece: pieceLabel(here), sq: sq })); paintSquares(); }
+        else announce(tr("ev_empty", { sq: sq }));
+      } else if (wbSel === sq) {
+        wbSel = null; paintSquares();
+      } else {
+        var mv = wb.pieces[wbSel], from = wbSel;
+        delete next.pieces[from]; next.pieces[sq] = mv; wbSel = null;
+        wbCommit(next, { a: "move", p: mv, from: from, to: sq });
+      }
+    }
+  }
+  function wbClick() {
+    if (!isTeacher) return;
+    var hit = raycaster.intersectObjects(wbLayer.group.children.concat(squares), true)[0];
+    if (!hit) return;
+    var o = hit.object;
+    while (o && o.userData.key === undefined && o.userData.f === undefined) o = o.parent;
+    if (!o) return;
+    var f, r;
+    if (o.userData.key !== undefined) { var p = o.userData.key.split(","); f = +p[0]; r = +p[1]; }
+    else { f = o.userData.f; r = o.userData.r; }
+    wbAct(FILES[f] + (r + 1));
+  }
+
+  /* Palette, outils et boutons (prof seulement) */
+  function wbRelabel() {
+    var box = document.getElementById("wb-pieces");
+    if (box) Array.prototype.forEach.call(box.children, function (b) {
+      b.textContent = GLYPH[wbColor][b.dataset.wtype] + " " + pi(b.dataset.wtype).short;
+      b.setAttribute("aria-pressed", String(b.dataset.wtype === wbType));
+    });
+  }
+  function wbLang() {
+    wbRelabel(); wbList();
+    if (wbEvent) document.getElementById("wb-info").textContent = eventText(wbEvent);
+  }
+  function press(box, btn) {
+    Array.prototype.forEach.call(box.children, function (o) { o.setAttribute("aria-pressed", String(o === btn)); });
+  }
+  (function wbSetup() {
+    var box = document.getElementById("wb-pieces");
+    if (!box) return;                                    // élève : pas d'outils
+    ["king", "queen", "rook", "bishop", "knight", "pawn"].forEach(function (tp) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.dataset.wtype = tp;
+      box.appendChild(b);
+    });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest(".chip"); if (!b) return;
+      wbType = b.dataset.wtype; wbRelabel();
+    });
+    var tools = document.getElementById("wb-tools");
+    tools.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      wbTool = b.dataset.tool; wbSel = null; press(tools, b);
+      document.getElementById("wb-pieces-box").hidden = wbTool !== "place";
+      document.getElementById("wb-mark-box").hidden = wbTool !== "mark";
+      paintSquares();
+    });
+    var colors = document.getElementById("wb-colors");
+    colors.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      wbColor = b.dataset.wcolor; press(colors, b); wbRelabel();
+    });
+    var marks = document.getElementById("wb-mark-box");
+    marks.addEventListener("click", function (e) {
+      var b = e.target.closest(".mk"); if (!b) return;
+      wbMark = b.dataset.mark; press(marks, b);
+    });
+    function bind(id, fn) { document.getElementById(id).addEventListener("click", fn); }
+    bind("wb-undo", wbUndo);
+    bind("wb-clear", function () { wbCommit({ pieces: {}, marks: {} }, { a: "clear" }); });
+    bind("wb-start", function () { wbCommit({ pieces: mapToSquares(parseFen(START_FEN)), marks: {} }, { a: "reset" }); });
+    bind("wb-live", function () { wbCommit({ pieces: mapToSquares(parseFen(liveFen)), marks: {} }, { a: "load" }); });
+  })();
+
+  /* Variante : les noirs jouent en premier (choix mémorisé) */
+  var blackFirst = document.getElementById("black-first");
+  if (blackFirst) {
+    try { blackFirst.checked = localStorage.getItem("chess_black_first") === "1"; } catch (e) {}
+    blackFirst.addEventListener("change", function () {
+      try { localStorage.setItem("chess_black_first", blackFirst.checked ? "1" : "0"); } catch (e) {}
+    });
+  }
+
+  /* ---------- Modes et interface ---------- */
+
+
+  var mode = "play";
+  function setMode(m) {
+    mode = m;
+    boardGroup.visible = m !== "pieces";
+    pieceLayer.group.visible = m === "play";
+    wbLayer.group.visible = m === "workshop";
+    learnLayer.group.visible = isLearn(m);
+    displayGroup.visible = m === "pieces";
+    movesGroup.visible = m === "moves";
+    startGroup.visible = m === "board" && document.getElementById("show-start").checked;
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+      t.setAttribute("aria-selected", String(t.dataset.mode === m));
+    });
+    ["play", "workshop", "learn", "board", "pieces", "moves"].forEach(function (k) {
+      document.getElementById("panel-" + k).hidden = k !== (isLearn(m) ? "learn" : m);
+    });
+    updateHint();
+    if (isLearn(m)) learnOpen(m);
+    document.getElementById("toast").hidden = true;
+    updateStatusUI();
+    paintSquares();
+    cameraForMode(false);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+    t.addEventListener("click", function () { setMode(t.dataset.mode); userNav(); });
+  });
+
+  /* ---------- Suivre le prof ---------- */
+  var lastNav = null;
+  function followBox() { return document.getElementById("follow-toggle"); }
+  function broadcastNav() {
+    if (!isTeacher) return;
+    var msg = { type: "nav", mode: mode };
+    if (isLearn(mode)) { msg.lesson = learnPos[mode].l; msg.step = learnPos[mode].s; }
+    sendLive(msg);
+  }
+  function userNav() {                      // appelé quand la personne change elle-même d'onglet ou d'étape
+    if (isTeacher) { broadcastNav(); return; }
+    var f = followBox(); if (f) f.checked = false;   // l'élève explore : il quitte le suivi
+  }
+  function doFollow(d) {
+    if (!d || !d.mode || !document.getElementById("tab-" + d.mode)) return;
+    if (isLearn(d.mode) && typeof d.lesson === "number") {
+      var list = LESSONS[d.mode];
+      var l = Math.min(Math.max(d.lesson, 0), list.length - 1);
+      var st = Math.min(Math.max(+d.step || 0, 0), list[l].steps.length - 1);
+      learnPos[d.mode] = { l: l, s: st };
+    }
+    setMode(d.mode);
+  }
+  function applyNav(d) {
+    lastNav = d;
+    var f = followBox();
+    if (isTeacher || !f || !f.checked) return;
+    doFollow(d);
+  }
+  (function () {
+    var f = followBox();
+    if (f) f.addEventListener("change", function () { if (f.checked && lastNav) doFollow(lastNav); });
+  })();
+
+  /* ---------- Visio (LiveKit) : chargée seulement quand on clique « Rejoindre » ---------- */
+  var LK_SRC = "https://cdn.jsdelivr.net/npm/livekit-client@2.24.0/dist/livekit-client.umd.js";
+  var vroom = null, vstate = "off", vstatus = null, vlite = false;
+  function vEl(id) { return document.getElementById(id); }
+  function vStatus(key) { vstatus = key; vEl("visio-status").textContent = key ? tr(key) : ""; }
+  function vLoadSdk() {
+    return new Promise(function (resolve, reject) {
+      if (window.LivekitClient) { resolve(window.LivekitClient); return; }
+      var sc = document.createElement("script");
+      sc.src = LK_SRC;
+      sc.onload = function () { window.LivekitClient ? resolve(window.LivekitClient) : reject(new Error("sdk")); };
+      sc.onerror = function () { reject(new Error("sdk")); };
+      document.head.appendChild(sc);
+    });
+  }
+  function vInitial(p) { return ((p.name || p.identity || "?").charAt(0) || "?").toUpperCase(); }
+  function vParticipants() {
+    var list = [vroom.localParticipant];
+    vroom.remoteParticipants.forEach(function (p) { list.push(p); });
+    return list;
+  }
+  function vTileFor(p) {
+    var box = vEl("visio-tiles"), tile = null;
+    Array.prototype.forEach.call(box.children, function (c) { if (c.dataset.id === p.identity) tile = c; });
+    if (!tile) {
+      tile = document.createElement("div");
+      tile.className = "vtile"; tile.dataset.id = p.identity;
+      tile.innerHTML = '<div class="avatar"></div><div class="vname"><span></span><b class="micoff" hidden>🔇</b></div>';
+      if (p.metadata === "teacher") box.insertBefore(tile, box.firstChild); else box.appendChild(tile);
+    }
+    return tile;
+  }
+  function vRenderTile(p) {
+    var tile = vTileFor(p), lkc = window.LivekitClient;
+    tile.classList.toggle("teacher", p.metadata === "teacher");
+    tile.classList.toggle("local", !!p.isLocal);
+    var pub = p.getTrackPublication(lkc.Track.Source.Camera);
+    var track = pub && pub.track;
+    var show = !!(track && !pub.isMuted);
+    var video = tile.querySelector("video");
+    if (show) {
+      if (!video) { video = document.createElement("video"); video.autoplay = true; video.playsInline = true; video.muted = true; tile.insertBefore(video, tile.firstChild); }
+      track.attach(video);
+    } else if (video) { if (track) track.detach(video); video.remove(); }
+    tile.querySelector(".avatar").hidden = show;
+    tile.querySelector(".avatar").textContent = vInitial(p);
+    var label = (p.name || p.identity) + (p.metadata === "teacher" ? " · " + tr("role_teacher") : "") + (p.isLocal ? " " + tr("visio_you") : "");
+    tile.querySelector(".vname span").textContent = label;
+    tile.querySelector(".micoff").hidden = !!p.isMicrophoneEnabled;
+  }
+  function vRenderAll() {
+    if (!vroom) return;
+    var alive = {};
+    vParticipants().forEach(function (p) { alive[p.identity] = true; vRenderTile(p); });
+    Array.prototype.slice.call(vEl("visio-tiles").children).forEach(function (c) { if (!alive[c.dataset.id]) c.remove(); });
+    vButtons();
+  }
+  function vButtons() {
+    var on = vstate === "on";
+    vEl("visio-join").hidden = vstate !== "off";
+    vEl("visio-join").disabled = vstate === "connecting";
+    ["visio-leave", "visio-mic", "visio-cam", "visio-lite-box"].forEach(function (id) { vEl(id).hidden = !on; });
+    vEl("visio-tiles").hidden = !on;
+    if (on && vroom) {
+      var lp = vroom.localParticipant;
+      vEl("visio-mic").textContent = tr(lp.isMicrophoneEnabled ? "visio_mic_on" : "visio_mic_off");
+      vEl("visio-mic").setAttribute("aria-pressed", String(lp.isMicrophoneEnabled));
+      vEl("visio-cam").textContent = tr(lp.isCameraEnabled ? "visio_cam_on" : "visio_cam_off");
+      vEl("visio-cam").setAttribute("aria-pressed", String(lp.isCameraEnabled));
+    }
+  }
+  function vLang() { vStatus(vstatus); vRenderAll(); vButtons(); }
+  function vMediaError() { vStatus(window.isSecureContext ? "visio_err_media" : "visio_err_secure"); }
+  function vCleanup() {
+    vstate = "off"; vroom = null;
+    vEl("visio-tiles").innerHTML = ""; vEl("visio-audio").innerHTML = "";
+    vButtons();
+  }
+  function vWire(room) {
+    var E = window.LivekitClient.RoomEvent;
+    room.on(E.ParticipantConnected, vRenderAll);
+    room.on(E.ParticipantDisconnected, vRenderAll);
+    room.on(E.TrackMuted, vRenderAll);
+    room.on(E.TrackUnmuted, vRenderAll);
+    room.on(E.LocalTrackPublished, vRenderAll);
+    room.on(E.LocalTrackUnpublished, vRenderAll);
+    room.on(E.TrackUnsubscribed, function (track) {
+      track.detach().forEach(function (el) { el.remove(); });
+      vRenderAll();
+    });
+    room.on(E.TrackSubscribed, function (track, pub) {
+      if (track.kind === "audio") {
+        var el = track.attach(); vEl("visio-audio").appendChild(el);
+      } else {
+        if (vlite && pub && pub.setSubscribed) pub.setSubscribed(false);
+        vRenderAll();
+      }
+    });
+    room.on(E.ActiveSpeakersChanged, function (speakers) {
+      var ids = {};
+      (speakers || []).forEach(function (p) { ids[p.identity] = true; });
+      Array.prototype.forEach.call(vEl("visio-tiles").children, function (c) { c.classList.toggle("speaking", !!ids[c.dataset.id]); });
+    });
+    room.on(E.AudioPlaybackStatusChanged, function () {
+      if (room.canPlaybackAudio === false) {
+        vStatus("visio_audio_blocked");
+        document.addEventListener("click", function () { room.startAudio(); vStatus("visio_on"); }, { once: true });
+      }
+    });
+    room.on(E.Disconnected, function () { if (vroom === room) { vStatus(null); vCleanup(); } });
+  }
+  async function vJoin() {
+    if (vstate !== "off") return;
+    vstate = "connecting"; vButtons(); vStatus("visio_connecting");
+    var data;
+    try {
+      var lkc = await vLoadSdk();
+      var resp = await fetch("/livekit-token/" + encodeURIComponent(ROOM) + "/", { credentials: "same-origin" });
+      if (resp.status === 503) { vstate = "off"; vStatus("visio_err_config"); vButtons(); return; }
+      if (!resp.ok) throw new Error("token");
+      data = await resp.json();
+      var room = new lkc.Room({
+        adaptiveStream: true, dynacast: true,
+        videoCaptureDefaults: { resolution: lkc.VideoPresets.h360.resolution },
+        audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      vroom = room; vWire(room);
+      await room.connect(data.url, data.token);
+    } catch (e) {
+      var sdk = e && e.message === "sdk";
+      if (vroom) { try { vroom.disconnect(); } catch (x) {} }
+      vroom = null; vstate = "off"; vStatus(sdk ? "visio_err_sdk" : "visio_err_connect"); vButtons();
+      return;
+    }
+    vstate = "on"; vStatus("visio_on");
+    vRenderAll();
+    if (isTeacher) {                      // le prof arrive avec micro et caméra ; les élèves arrivent en écoute seule
+      try { await vroom.localParticipant.setMicrophoneEnabled(true); } catch (e) { vMediaError(); }
+      try { await vroom.localParticipant.setCameraEnabled(true); } catch (e) { vMediaError(); }
+    }
+    vRenderAll();
+  }
+  async function vToggle(kind) {
+    if (!vroom) return;
+    var lp = vroom.localParticipant;
+    try {
+      if (kind === "mic") await lp.setMicrophoneEnabled(!lp.isMicrophoneEnabled);
+      else await lp.setCameraEnabled(!lp.isCameraEnabled);
+      if (vstatus === "visio_err_media" || vstatus === "visio_err_secure") vStatus("visio_on");
+    } catch (e) { vMediaError(); }
+    vRenderAll();
+  }
+  vEl("visio-join").addEventListener("click", vJoin);
+  vEl("visio-leave").addEventListener("click", function () { if (vroom) vroom.disconnect(); });
+  vEl("visio-mic").addEventListener("click", function () { vToggle("mic"); });
+  vEl("visio-cam").addEventListener("click", function () { vToggle("cam"); });
+  vEl("visio-lite").addEventListener("change", function () {
+    vlite = this.checked;
+    if (!vroom) return;
+    var Kind = window.LivekitClient.Track.Kind;
+    vroom.remoteParticipants.forEach(function (p) {
+      Array.from(p.trackPublications.values()).forEach(function (pub) {
+        if (pub.kind === Kind.Video && pub.setSubscribed) pub.setSubscribed(!vlite);
+      });
+    });
+    vRenderAll();
+  });
+
+  /* Panneau plateau */
+  var boardInfo = document.getElementById("board-info");
+  function describeSquare() {
+    if (!selSq) { boardInfo.innerHTML = tr("board_info_default"); return; }
+    var dark = (selSq.f + selSq.r) % 2 === 0;
+    boardInfo.innerHTML = tr("board_info_sq", { sq: sqName(selSq.f, selSq.r), f: FILES[selSq.f], r: selSq.r + 1,
+      color: tr(dark ? "board_dark" : "board_light") });
+  }
+  function updateMovesTitle() {
+    var p = pi(moveType);
+    document.getElementById("moves-title").textContent = p.name;
+    document.getElementById("moves-desc").textContent = p.move;
+  }
+  function updateHint() {
+    var key;
+    if (mode === "play") key = isTeacher ? "hint_play_teacher" : "hint_play_student";
+    else if (mode === "workshop") key = isTeacher ? "hint_workshop_teacher" : "hint_workshop_student";
+    else if (isLearn(mode)) key = "hint_learn";
+    else if (mode === "board") key = "hint_board";
+    else if (mode === "pieces") key = "hint_pieces";
+    else key = "hint_moves";
+    document.getElementById("hint").textContent = tr(key);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#line-modes .chip"), function (b) {
+    b.addEventListener("click", function () {
+      lineMode = b.dataset.line;
+      Array.prototype.forEach.call(document.querySelectorAll("#line-modes .chip"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      if (!selSq && lineMode !== "none") { selSq = { f: 4, r: 3 }; describeSquare(); }
+      paintSquares();
+    });
+  });
+  document.getElementById("show-start").addEventListener("change", function (e) {
+    startGroup.visible = mode === "board" && e.target.checked;
+  });
+
+  /* Panneau pièces */
+  var chips = document.getElementById("piece-chips");
+  function showPieceInfo() {
+    var facts = document.getElementById("piece-facts"), tip = document.getElementById("piece-tip");
+    if (pieceSel === "all") {
+      document.getElementById("piece-name").textContent = tr("pieces_six");
+      document.getElementById("piece-desc").textContent = tr("pieces_choose");
+      facts.hidden = true; tip.hidden = true;
+    } else {
+      var p = pi(pieceSel);
+      document.getElementById("piece-name").textContent = p.name;
+      document.getElementById("piece-desc").textContent = p.move;
+      document.getElementById("f-count").textContent = p.count;
+      document.getElementById("f-value").textContent = p.value;
+      document.getElementById("f-size").textContent = p.size;
+      tip.textContent = p.tip;
+      facts.hidden = false; tip.hidden = false;
+    }
+  }
+  function addChip(parent, key, label, pressed) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.textContent = label; b.dataset.piece = key;
+    b.setAttribute("aria-pressed", String(pressed));
+    parent.appendChild(b);
+    return b;
+  }
+  addChip(chips, "all", tr("all"), true);
+  ORDER.forEach(function (t) { addChip(chips, t, pi(t).short, false); });
+  chips.addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (!b) return;
+    pieceSel = b.dataset.piece;
+    Array.prototype.forEach.call(chips.children, function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    showPieceInfo();
+    cameraForMode(false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-color]"), function (b) {
+    b.addEventListener("click", function () {
+      pieceColor = b.dataset.color;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-color]"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      buildDisplay();
+      setMoveType(moveType);
+    });
+  });
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var spinBtn = document.getElementById("spin-btn");
+  function updateSpinText() { spinBtn.textContent = tr(spin ? "stop_spin" : "spin"); }
+  spinBtn.addEventListener("click", function () {
+    spin = !spin;
+    spinBtn.setAttribute("aria-pressed", String(spin));
+    updateSpinText();
+  });
+
+  /* Panneau déplacements */
+  var mchips = document.getElementById("moves-chips");
+  ORDER.forEach(function (t) { addChip(mchips, t, pi(t).short, t === "rook"); });
+  mchips.addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (b) setMoveType(b.dataset.piece);
+  });
+  document.getElementById("reset-btn").addEventListener("click", function () { setMoveType(moveType); });
+
+  /* ---------- Clic sur une case ---------- */
+  var raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), downAt = null;
+  canvas.addEventListener("pointerdown", function (e) { downAt = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener("pointerup", function (e) {
+    if (!downAt) return;
+    var moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+    downAt = null;
+    if (moved > 6 || mode === "pieces") return;
+    var rect = canvas.getBoundingClientRect();
+    pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    if (mode === "play") { playClick(); return; }
+    if (mode === "workshop") { wbClick(); return; }
+    if (isLearn(mode)) return;
+    var hit = raycaster.intersectObjects(squares, false)[0];
+    if (!hit) return;
+    var u = hit.object.userData;
+    if (mode === "board") {
+      selSq = { f: u.f, r: u.r };
+      describeSquare();
+      paintSquares();
+    } else if (mode === "moves" && moveSet[u.f + "," + u.r]) {
+      moveAnim = { from: movePiece.position.clone(), to: new THREE.Vector3(sx(u.f), TOP, sz(u.r)), t: 0 };
+      movePos = { f: u.f, r: u.r };
+      refreshMoves();
+    }
+  });
+
+
+/* ======================================================================
+     Thèmes de plateau : couleurs des cases ET des pièces (choix mémorisé)
+       ====================================================================== */
+  Object.assign(I18N.fr, { theme_aria: "Couleurs du plateau",
+    theme_classic: "Classique", theme_sun: "Orange-jaune", theme_indigo: "Indigo-violet", theme_haiti: "Haitian flag" });
+  Object.assign(I18N.en, { theme_aria: "Board colors",
+    theme_classic: "Classic", theme_sun: "Orange-yellow", theme_indigo: "Indigo-purple", theme_haiti: "Haitian flag" });
+  Object.assign(I18N.es, { theme_aria: "Colores del tablero",
+    theme_classic: "Clásico", theme_sun: "Naranja-amarillo", theme_indigo: "Índigo-púrpura", theme_haiti: "Haitian flag" });
+
+  /* dark/light = cases ; white/black = pièces ; frame = bordure ; pedestal = socles de la vitrine.
+     remap = couleurs de surbrillance qu'on remplace quand elles se confondent avec les cases. */
+  var THEMES = {
+    classic: { dark: 0x6b3f1d, light: 0xcfb07a, white: 0xf3ead6, black: 0x3a2d22, frame: 0x4a2f19, pedestal: 0x5a3a1e, remap: null },
+    sun:     { dark: 0xc4560f, light: 0xffeaa6, white: 0xfff7e0, black: 0x4a1f06, frame: 0x7a3a0a, pedestal: 0x8a4a12,
+               remap: { 0xe6d68c: 0x8fc3e8, 0x7d6b2a: 0x2f6a99 } },
+    indigo:  { dark: 0x4535a6, light: 0xa797f2, white: 0xf6f2ff, black: 0x140c33, frame: 0x24185e, pedestal: 0x2c1f70,
+               remap: { 0xa8322a: 0xd93a52 } },
+    haiti:   { dark: 0x0b2a9c, light: 0xd21034, white: 0xfafafa, black: 0x0e1018, frame: 0x0a1a66, pedestal: 0x142a85,
+               remap: { 0xa8322a: 0xff8aa0, 0xe5645a: 0xffc2cc } }
+  };
+  var THEME_ORDER = ["classic", "sun", "indigo", "haiti"];
+  var themeKey = "classic";
+  try { var savedTheme = localStorage.getItem("chess_theme"); if (savedTheme && THEMES[savedTheme]) themeKey = savedTheme; } catch (e) {}
+
+  /* On repeint les cases APRÈS ton paintSquares d'origine : rien d'autre n'est modifié. */
+  var ORIG_SQ = { dark: SQ_COLORS.dark, light: SQ_COLORS.light };
+  var basePaint = paintSquares;
+  paintSquares = function () {
+    basePaint();
+    if (themeKey === "classic") return;
+    var T = THEMES[themeKey];
+    squares.forEach(function (s) {
+      var h = s.material.color.getHex();
+      if (h === ORIG_SQ.dark) h = T.dark;
+      else if (h === ORIG_SQ.light) h = T.light;
+      else if (T.remap && T.remap[h] !== undefined) h = T.remap[h];
+      else return;
+      s.material.color.setHex(h);
+    });
+  };
+
+  /* Les 4 boutons ronds, posés sur le plateau 3D (en haut à gauche) */
+  function hexCss(n) { return "#" + ("000000" + n.toString(16)).slice(-6); }
+  var themeBox = document.createElement("div");
+  themeBox.id = "theme-pick";
+  themeBox.setAttribute("role", "group");
+  themeBox.setAttribute("data-i18n-aria", "theme_aria");
+  themeBox.style.cssText = "position:absolute;top:10px;left:10px;z-index:5;display:flex;gap:8px;padding:6px 8px;" +
+    "border-radius:999px;background:rgba(8,28,66,.55);border:1px solid rgba(255,255,255,.25);" +
+    "-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);";
+  stage.appendChild(themeBox);
+
+  THEME_ORDER.forEach(function (k) {
+    var T = THEMES[k], b = document.createElement("button");
+    b.type = "button";
+    b.dataset.theme = k;
+    b.setAttribute("data-i18n-aria", "theme_" + k);
+    b.style.cssText = "width:34px;height:34px;min-height:0;padding:0;border-radius:50%;cursor:pointer;" +
+      "border:2px solid rgba(255,255,255,.4);transition:transform .15s, box-shadow .15s;" +
+      "background:linear-gradient(135deg," + hexCss(T.dark) + " 50%," + hexCss(T.light) + " 50%);";
+    themeBox.appendChild(b);
+  });
+  themeBox.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (b) setTheme(b.dataset.theme);
+  });
+
+  function refreshThemeUI() {
+    Array.prototype.forEach.call(themeBox.children, function (b) {
+      var on = b.dataset.theme === themeKey;
+      b.setAttribute("aria-pressed", String(on));
+      b.title = tr("theme_" + b.dataset.theme);
+      b.style.borderColor = on ? "#ffffff" : "rgba(255,255,255,.4)";
+      b.style.boxShadow = on ? "0 0 0 3px #1fe86a" : "none";
+      b.style.transform = on ? "scale(1.12)" : "none";
+    });
+  }
+  function applyTheme() {
+    var T = THEMES[themeKey];
+    MAT.white.color.setHex(T.white);
+    MAT.black.color.setHex(T.black);
+    MAT.frame.color.setHex(T.frame);
+    MAT.pedestal.color.setHex(T.pedestal);
+    refreshThemeUI();
+    paintSquares();
+  }
+  function setTheme(k) {
+    if (!THEMES[k]) return;
+    themeKey = k;
+    try { localStorage.setItem("chess_theme", k); } catch (e) {}
+    applyTheme();
+  }
+  /* Quand la langue change, on met à jour les infobulles */
+  Array.prototype.forEach.call(document.querySelectorAll(".flag"), function (f) {
+    f.addEventListener("click", function () { setTimeout(refreshThemeUI, 0); });
+  });
+  applyTheme();
+
+/* ---------- Boucle de rendu ---------- */
+    function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (!tweening) cameraForMode(true);
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  window.addEventListener("resize", resize);
+
+  var last = performance.now();
+  function tick(now) {
+    requestAnimationFrame(tick);
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (tweening) {
+      camera.position.lerp(goalPos, 0.12);
+      controls.target.lerp(goalTarget, 0.12);
+      if (camera.position.distanceTo(goalPos) < 0.02 && controls.target.distanceTo(goalTarget) < 0.02) tweening = false;
+    }
+    if (spin && !reduce && mode === "pieces") {
+      wrappers.forEach(function (w) { w.rotation.y += dt * 0.8; });
+    }
+    if (moveAnim) {
+      moveAnim.t = Math.min(1, moveAnim.t + dt / (reduce ? 0.01 : 0.3));
+      var k = 1 - Math.pow(1 - moveAnim.t, 3);
+      movePiece.position.lerpVectors(moveAnim.from, moveAnim.to, k);
+      movePiece.position.y = TOP + Math.sin(k * Math.PI) * (moveType === "knight" ? 0.8 : 0.15);
+      if (moveAnim.t >= 1) moveAnim = null;
+    }
+    for (var ai = liveAnims.length - 1; ai >= 0; ai--) {
+      var la = liveAnims[ai];
+      la.t = Math.min(1, la.t + dt / 0.35);
+      var lk2 = 1 - Math.pow(1 - la.t, 3);
+      la.obj.position.lerpVectors(la.from, la.to, lk2);
+      la.obj.position.y = TOP + Math.sin(lk2 * Math.PI) * (la.hop ? 0.8 : 0.15);
+      if (la.t >= 1) liveAnims.splice(ai, 1);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  setMoveType("rook");
+  syncLayer(pieceLayer, parseFen(liveFen));
+  wbRender();
+  setMode("play");
+  cameraForMode(true);
+  connect();
+
+  /* ---------- Langues ---------- */
+  function relabelChips() {
+    [chips, mchips].forEach(function (box) {
+      Array.prototype.forEach.call(box.children, function (b) {
+        b.textContent = b.dataset.piece === "all" ? tr("all") : pi(b.dataset.piece).short;
+      });
+    });
+  }
+  function applyStatic() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
+      el.textContent = tr(el.getAttribute("data-i18n"));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (el) {
+      el.setAttribute("aria-label", tr(el.getAttribute("data-i18n-aria")));
+    });
+  }
+  function applyLang(l) {
+    LANG = l;
+    try { localStorage.setItem("chess_lang", l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.title = tr("title");
+    Array.prototype.forEach.call(document.querySelectorAll(".flag"), function (f) {
+      f.setAttribute("aria-pressed", String(f.dataset.lang === l));
+    });
+    applyStatic();
+    if (!ready) return;
+    relabelChips(); describeSquare(); showPieceInfo(); updateMovesTitle(); refreshMoves();
+    updateSpinText(); updateHint(); updateStatusUI(); showErr(); buildDisplay(); wbLang(); syncSideButtons(); vLang();
+    if (isLearn(mode)) learnOpen(mode);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".flag"), function (f) {
+    f.addEventListener("click", function () { applyLang(f.dataset.lang); });
+  });
+  ready = true;
+  applyLang(LANG);
+  resize();
+  cameraForMode(true);
+  requestAnimationFrame(tick);
+  window.__chess = { setMode: setMode, wbAct: wbAct, handlePlaySquare: handlePlaySquare };
+})();
+</script>
+</body>
+</html>

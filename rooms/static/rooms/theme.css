@@ -1,0 +1,122 @@
+/* ==========================================================================
+   THÈME VERRE DÉPOLI (fichier de Ossiny BERNARD).
+   Il ne remplace rien : il surcharge seulement les couleurs et les surfaces.
+   Il est chargé APRÈS le style de board.html. Pour revenir en arrière,
+   supprime la ligne <link ... theme.css> dans board.html.
+   Ce fichier n'est jamais écrasé quand board.html est mis à jour.
+   ========================================================================== */
+
+/* Palette sombre unique (même ambiance que la page de connexion) */
+:root,
+:root:not([data-theme="light"]),
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --bg: #07163a;
+  --surface: #0c2250;
+  --ink: #f2fbff;
+  --muted: rgba(242, 251, 255, .72);
+  --accent: #1fe86a;
+  --accent-ink: #04210f;
+  --line: rgba(255, 255, 255, .22);
+  --stage-a: #1d3f7a;
+  --stage-b: #0a1d44;
+  --good: #1fe86a;
+  --warn: #ff7a3d;
+  --sig: #46e68b;
+  --sig-glow: #22e07a;
+  --sig-blue: #4d8dff;
+  --sig-code: #7db0ff;
+  color-scheme: dark;
+}
+
+/* Fond plein écran : la pyramide, assombrie pour garder le texte lisible
+   (l'adresse de l'image est relative à ce fichier : même dossier static/rooms) */
+body {
+  background:
+    linear-gradient(rgba(4, 14, 38, .72), rgba(4, 14, 38, .86)),
+    url("fond-pyramide.webp") center / cover no-repeat fixed;
+  background-color: var(--bg);
+}
+
+/* Panneaux en verre dépoli */
+.card {
+  background: rgba(8, 28, 66, .55);
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 16px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .40);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.card h2 { letter-spacing: .2px; }
+.tip { border-left-color: var(--accent); }
+
+/* Scène 3D : cadre lumineux discret */
+.stage {
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 16px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .45), 0 0 0 1px rgba(31, 232, 106, .10);
+}
+.hint {
+  background: rgba(8, 28, 66, .60);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* Onglets, pastilles, boutons : verre + dégradé vert → bleu quand actifs */
+.tab, .chip, .seg button, .btn {
+  background: rgba(255, 255, 255, .10);
+  border: 1px solid rgba(255, 255, 255, .25);
+  color: var(--ink);
+  transition: transform .15s, box-shadow .2s, filter .2s, background .2s, border-color .2s;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.tab:hover, .chip:hover, .seg button:hover, .btn:hover {
+  background: rgba(255, 255, 255, .18);
+  transform: translateY(-1px);
+}
+.tab:active, .chip:active, .seg button:active, .btn:active { transform: translateY(0); }
+.tab[aria-selected="true"],
+.chip[aria-pressed="true"],
+.seg button[aria-pressed="true"] {
+  background: linear-gradient(90deg, #1fe86a, #19b6a0 55%, #1d6fd6);
+  color: #04210f;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(25, 182, 160, .35);
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+#learn-next, #newgame-btn {
+  background: linear-gradient(90deg, #1fe86a, #19b6a0 55%, #1d6fd6);
+  color: #04210f;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(25, 182, 160, .30);
+}
+#learn-next:disabled { box-shadow: none; }
+button:focus-visible { outline: 3px solid rgba(255, 255, 255, .85); outline-offset: 2px; }
+
+/* Petites cartes d'infos et repères */
+.fact {
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: 10px;
+}
+.mk[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px rgba(8, 28, 66, .8) inset; }
+
+/* Ligne « utilisateur » et liens */
+.who a, .linkbtn { color: #7dffb0; }
+.follow-box {
+  display: inline-flex;
+  padding: 8px 14px;
+  background: rgba(8, 28, 66, .55);
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* Animation des drapeaux et des nuages : réduite si l'utilisateur le demande */
+@media (prefers-reduced-motion: reduce) {
+  .tab, .chip, .seg button, .btn { transition: none; }
+}
+

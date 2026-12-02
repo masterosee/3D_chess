@@ -1,0 +1,251 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · Échecs en 3D</title>
+<style>
+  :root {
+    --green: #1fe86a;
+    --teal: #19b6a0;
+    --blue: #1d6fd6;
+    --navy: #0a2a66;
+    --text: #f2fbff;
+    --muted: rgba(242, 251, 255, .72);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--text);
+    background:
+      linear-gradient(rgba(5, 20, 50, .35), rgba(5, 20, 50, .55)),
+      url("{% static 'rooms/fond-pyramide.webp' %}") center / cover no-repeat fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    padding: 36px 32px 32px;
+    border-radius: 20px;
+    background: rgba(8, 28, 66, .55);
+    border: 1px solid rgba(255, 255, 255, .22);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  .logo {
+    width: 120px;
+    height: 150px;
+    margin: -6px auto 2px;
+    text-align: center;
+    font-size: 64px;          /* utilisé seulement si la 3D n'est pas disponible */
+    line-height: 150px;
+    filter: drop-shadow(0 0 14px rgba(31, 232, 106, .55));
+  }
+  .logo canvas { display: block; width: 100%; height: 100%; }
+
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: .3px;
+  }
+
+  .subtitle {
+    margin: 6px 0 26px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  input[type="text"],
+  input[type="password"] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    color: var(--text);
+    background: rgba(255, 255, 255, .10);
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+
+  input::placeholder { color: rgba(242, 251, 255, .45); }
+
+  input[type="text"]:focus,
+  input[type="password"]:focus {
+    border-color: var(--green);
+    background: rgba(255, 255, 255, .16);
+    box-shadow: 0 0 0 3px rgba(31, 232, 106, .25);
+  }
+
+  .errors {
+    margin: 0 0 18px;
+    padding: 10px 14px;
+    list-style: none;
+    font-size: 14px;
+    color: #ffd5d5;
+    background: rgba(220, 50, 50, .25);
+    border: 1px solid rgba(255, 120, 120, .5);
+    border-radius: 10px;
+  }
+
+  .field .errors { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; }
+
+  button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 13px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #04210f;
+    background: linear-gradient(90deg, var(--green), var(--teal) 50%, var(--blue));
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s, filter .2s;
+    box-shadow: 0 8px 22px rgba(25, 182, 160, .35);
+  }
+
+  button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  button:active { transform: translateY(0); }
+
+  button:focus-visible {
+    outline: 3px solid rgba(255, 255, 255, .8);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 420px) {
+    .card { padding: 28px 20px 24px; }
+    h1 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo" id="king" aria-hidden="true">♚</div>
+    <h1>Apprendre les échecs en 3D</h1>
+    <p class="subtitle">Connecte-toi pour rejoindre ta classe</p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <ul class="errors">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Nom d'utilisateur</label>
+        <input type="text" name="{{ form.username.html_name }}"
+               id="{{ form.username.id_for_label }}"
+               value="{{ form.username.value|default:'' }}"
+               placeholder="Ton nom d'utilisateur"
+               autocomplete="username" autofocus required>
+        {% if form.username.errors %}
+          <ul class="errors">{% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Mot de passe</label>
+        <input type="password" name="{{ form.password.html_name }}"
+               id="{{ form.password.id_for_label }}"
+               placeholder="Ton mot de passe"
+               autocomplete="current-password" required>
+        {% if form.password.errors %}
+          <ul class="errors">{% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+
+      <input type="hidden" name="next" value="{{ next }}">
+
+      <button type="submit">Se connecter</button>
+    </form>
+  </main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var box = document.getElementById("king");
+  if (!box || !window.THREE) return;          // sinon : le ♚ en texte reste affiché
+  try {
+    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(240, 300, false);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(30, 240 / 300, 0.1, 50);
+    camera.position.set(0, 1.25, 6);
+    camera.lookAt(0, 1.0, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4a6a8a, 0.75));
+    var key = new THREE.DirectionalLight(0xffffff, 0.8);
+    key.position.set(3, 6, 5);
+    scene.add(key);
+    var green = new THREE.DirectionalLight(0x22e07a, 0.7);
+    green.position.set(-4, 3, -2);
+    scene.add(green);
+    var blue = new THREE.DirectionalLight(0x4d8dff, 0.6);
+    blue.position.set(4, 1, -3);
+    scene.add(blue);
+
+    /* Même roi que sur le plateau */
+    var mat = new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: 0.3, metalness: 0.12 });
+    var BASE = [[0.001, 0], [0.4, 0], [0.42, 0.07], [0.38, 0.13], [0.3, 0.2]];
+    var profile = BASE.concat([[0.24, 0.45], [0.16, 0.95], [0.21, 1.2], [0.32, 1.42], [0.36, 1.56], [0.28, 1.63], [0.001, 1.63]]);
+    var king = new THREE.Group();
+    king.add(new THREE.Mesh(
+      new THREE.LatheGeometry(profile.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 48),
+      mat
+    ));
+    var stem = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.1), mat);
+    stem.position.set(0, 1.86, 0);
+    king.add(stem);
+    var bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.1), mat);
+    bar.position.set(0, 1.9, 0);
+    king.add(bar);
+    king.rotation.y = 0.5;
+    scene.add(king);
+
+    box.textContent = "";
+    box.appendChild(renderer.domElement);
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var last = performance.now();
+    function tick(now) {
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (!reduce) king.rotation.y += dt * 0.7;
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  } catch (e) { /* WebGL indisponible : le ♚ en texte reste affiché */ }
+})();
+</script>
+</body>
+</html>

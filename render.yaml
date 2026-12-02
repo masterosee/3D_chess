@@ -1,0 +1,36 @@
+# Plan de deploiement gratuit sur Render (service web + base de donnees).
+# Les valeurs "sync: false" sont demandees dans le tableau de bord, jamais ecrites ici.
+databases:
+  - name: chess-db
+    plan: free
+    region: virginia
+    databaseName: chess
+    user: chess
+
+services:
+  - type: web
+    name: chess-classroom
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    startCommand: python manage.py bootstrap_admin && daphne -b 0.0.0.0 -p $PORT config.asgi:application
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: chess-db
+          property: connectionString
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
