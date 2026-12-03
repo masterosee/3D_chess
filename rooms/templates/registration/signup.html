@@ -1,0 +1,295 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscription · Échecs en 3D</title>
+<style>
+  :root {
+    --green: #1fe86a;
+    --teal: #19b6a0;
+    --blue: #1d6fd6;
+    --navy: #0a2a66;
+    --text: #f2fbff;
+    --muted: rgba(242, 251, 255, .72);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { min-height: 100%; margin: 0; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--text);
+    background:
+      linear-gradient(rgba(5, 20, 50, .35), rgba(5, 20, 50, .55)),
+      url("{% static 'rooms/fond-pyramide.webp' %}") center / cover no-repeat fixed;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    padding: 30px 32px 28px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05) 45%, rgba(8, 28, 66, .22));
+    border: 1px solid rgba(255, 255, 255, .38);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 30px rgba(255, 255, 255, .06);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    backdrop-filter: blur(26px) saturate(170%);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+  }
+
+  .logo {
+    width: 96px;
+    height: 120px;
+    margin: -6px auto 2px;
+    text-align: center;
+    font-size: 56px;
+    line-height: 120px;
+    filter: drop-shadow(0 0 14px rgba(31, 232, 106, .55));
+  }
+  .logo canvas { display: block; width: 100%; height: 100%; }
+
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: .3px;
+  }
+
+  .subtitle {
+    margin: 6px 0 22px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .field { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  input[type="text"],
+  input[type="password"] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    color: var(--text);
+    background: rgba(5, 20, 50, .30);
+    border: 1px solid rgba(255, 255, 255, .30);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+
+  input::placeholder { color: rgba(242, 251, 255, .45); }
+
+  input[type="text"]:focus,
+  input[type="password"]:focus {
+    border-color: var(--green);
+    background: rgba(255, 255, 255, .16);
+    box-shadow: 0 0 0 3px rgba(31, 232, 106, .25);
+  }
+
+  .help { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+  .help ul { margin: 0; padding-left: 18px; }
+
+  .errors {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    list-style: none;
+    font-size: 14px;
+    color: #ffd5d5;
+    background: rgba(220, 50, 50, .25);
+    border: 1px solid rgba(255, 120, 120, .5);
+    border-radius: 10px;
+  }
+
+  .field .errors { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; }
+
+  button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 13px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #04210f;
+    background: linear-gradient(90deg, var(--green), var(--teal) 50%, var(--blue));
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s, filter .2s;
+    box-shadow: 0 8px 22px rgba(25, 182, 160, .35);
+  }
+
+  button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  button:active { transform: translateY(0); }
+
+  button:focus-visible {
+    outline: 3px solid rgba(255, 255, 255, .8);
+    outline-offset: 2px;
+  }
+
+  .alt { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+  .alt a { color: #7dffb0; font-weight: 600; }
+
+  @media (max-width: 420px) {
+    .card { padding: 24px 20px 22px; }
+    h1 { font-size: 21px; }
+  }
+
+  /* Sélecteur de langue (mêmes boutons que dans la classe) */
+  .langs { position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 12px; padding: 4px; }
+  .flag { --c: #3b82ff; width: 40px; height: 40px; padding: 0; margin: 0; border-radius: 50%; border: 2px solid var(--c);
+          background: #000; cursor: pointer; overflow: hidden; opacity: 0.55; box-shadow: 0 0 4px var(--c);
+          transition: opacity .2s, transform .2s, box-shadow .2s; }
+  .flag:hover { opacity: 0.85; transform: none; filter: none; }
+  .flag img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .flag[data-lang="fr"] { --c: #3b82ff; }
+  .flag[data-lang="en"] { --c: #ff375f; }
+  .flag[data-lang="es"] { --c: #ffd60a; }
+  .flag[aria-pressed="true"] { opacity: 1; transform: scale(1.12);
+          box-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 32px var(--c), inset 0 0 8px rgba(255,255,255,0.35);
+          animation: neon 2.4s ease-in-out infinite; }
+  @keyframes neon { 50% { box-shadow: 0 0 8px var(--c), 0 0 24px var(--c), 0 0 46px var(--c), inset 0 0 10px rgba(255,255,255,0.5); } }
+  @media (prefers-reduced-motion: reduce) { .flag[aria-pressed="true"] { animation: none; } }
+  .flag:focus-visible { outline: 3px solid rgba(255,255,255,.8); outline-offset: 3px; }
+  @media (max-width: 420px) { .langs { top: 8px; right: 8px; gap: 8px; } .flag { width: 34px; height: 34px; } }
+</style>
+</head>
+<body data-title-key="title_signup">
+  <div class="langs" role="group" data-i18n-aria="lang_group" aria-label="Langue">
+    <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Français (Haïti)" title="Français"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+    <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English (USA)" title="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+    <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Español (España)" title="Español"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+  </div>
+  <main class="card">
+    <div class="logo" id="king" aria-hidden="true">♚</div>
+    <h1 data-i18n="signup_h1">Créer un compte</h1>
+    <p class="subtitle" data-i18n="signup_sub">Rejoins ta classe d'échecs en 3D</p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <ul class="errors">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}" data-i18n="username">Nom d'utilisateur</label>
+        <input type="text" name="{{ form.username.html_name }}"
+               id="{{ form.username.id_for_label }}"
+               value="{{ form.username.value|default:'' }}"
+               placeholder="Choisis un nom d'utilisateur" data-i18n-ph="username_ph_new"
+               maxlength="150" autocomplete="username" autofocus required>
+        {% if form.username.errors %}
+          <ul class="errors">{% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+        <p class="help" data-i18n="username_help">150 caractères maximum : lettres, chiffres et @ . + - _ seulement.</p>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.password1.id_for_label }}" data-i18n="password">Mot de passe</label>
+        <input type="password" name="{{ form.password1.html_name }}"
+               id="{{ form.password1.id_for_label }}"
+               placeholder="Choisis un mot de passe" data-i18n-ph="password_ph_new"
+               autocomplete="new-password" required>
+        {% if form.password1.errors %}
+          <ul class="errors">{% for error in form.password1.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+        <div class="help" data-i18n-html="pw_help"><ul><li>Ton mot de passe ne peut pas être trop semblable à ton nom d'utilisateur.</li><li>Il doit contenir au moins 8 caractères.</li><li>Il ne peut pas être un mot de passe trop courant.</li><li>Il ne peut pas être entièrement numérique.</li></ul></div>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.password2.id_for_label }}" data-i18n="confirm">Confirmer le mot de passe</label>
+        <input type="password" name="{{ form.password2.html_name }}"
+               id="{{ form.password2.id_for_label }}"
+               placeholder="Écris-le une deuxième fois" data-i18n-ph="confirm_ph"
+               autocomplete="new-password" required>
+        {% if form.password2.errors %}
+          <ul class="errors">{% for error in form.password2.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+
+      <button type="submit" data-i18n="signup_btn">S'inscrire</button>
+    </form>
+
+    <p class="alt"><span data-i18n="have_account">Déjà un compte ?</span> <a href="/accounts/login/" data-i18n="login_link">Se connecter</a></p>
+  </main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var box = document.getElementById("king");
+  if (!box || !window.THREE) return;
+  try {
+    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(192, 240, false);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(30, 192 / 240, 0.1, 50);
+    camera.position.set(0, 1.25, 6);
+    camera.lookAt(0, 1.0, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4a6a8a, 0.75));
+    var key = new THREE.DirectionalLight(0xffffff, 0.8);
+    key.position.set(3, 6, 5);
+    scene.add(key);
+    var green = new THREE.DirectionalLight(0x22e07a, 0.7);
+    green.position.set(-4, 3, -2);
+    scene.add(green);
+    var blue = new THREE.DirectionalLight(0x4d8dff, 0.6);
+    blue.position.set(4, 1, -3);
+    scene.add(blue);
+
+    var mat = new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: 0.3, metalness: 0.12 });
+    var BASE = [[0.001, 0], [0.4, 0], [0.42, 0.07], [0.38, 0.13], [0.3, 0.2]];
+    var profile = BASE.concat([[0.24, 0.45], [0.16, 0.95], [0.21, 1.2], [0.32, 1.42], [0.36, 1.56], [0.28, 1.63], [0.001, 1.63]]);
+    var king = new THREE.Group();
+    king.add(new THREE.Mesh(
+      new THREE.LatheGeometry(profile.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 48),
+      mat
+    ));
+    var stem = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.1), mat);
+    stem.position.set(0, 1.86, 0);
+    king.add(stem);
+    var bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.1), mat);
+    bar.position.set(0, 1.9, 0);
+    king.add(bar);
+    king.rotation.y = 0.5;
+    scene.add(king);
+
+    box.textContent = "";
+    box.appendChild(renderer.domElement);
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var last = performance.now();
+    function tick(now) {
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (!reduce) king.rotation.y += dt * 0.7;
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  } catch (e) { }
+})();
+</script>
+<script src="{% static 'rooms/auth-i18n.js' %}"></script>
+</body>
+</html>

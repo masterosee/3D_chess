@@ -1760,6 +1760,70 @@
   });
   applyTheme();
 
+
+  /* ======================================================================
+     Le prof choisit une pièce, une couleur ou une case (onglets « Les pièces »
+     et « Les déplacements ») : les élèves qui suivent le prof voient la même chose.
+     À coller juste AVANT la ligne « Boucle de rendu ».
+     Pour retirer : supprime ce bloc.
+     ====================================================================== */
+
+  /* Message envoyé aux élèves : on ajoute le choix de pièce, la couleur et la case */
+  broadcastNav = function () {
+    if (!isTeacher) return;
+    var msg = { type: "nav", mode: mode };
+    if (isLearn(mode)) { msg.lesson = learnPos[mode].l; msg.step = learnPos[mode].s; }
+    if (mode === "pieces") { msg.piece = pieceSel; msg.color = pieceColor; }
+    if (mode === "moves") { msg.piece = moveType; msg.color = pieceColor; msg.f = movePos.f; msg.r = movePos.r; }
+    sendLive(msg);
+  };
+
+  /* Côté prof : on envoie dès qu'il clique une pièce, une couleur ou une case verte */
+  var lastSyncKey = "";
+  function teacherSync() {
+    if (!isTeacher || (mode !== "pieces" && mode !== "moves")) return;
+    var k = mode === "pieces"
+      ? mode + pieceSel + pieceColor
+      : mode + moveType + pieceColor + movePos.f + movePos.r;
+    if (k === lastSyncKey) return;
+    lastSyncKey = k;
+    broadcastNav();
+  }
+  chips.addEventListener("click", teacherSync);
+  mchips.addEventListener("click", teacherSync);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-color]"), function (b) {
+    b.addEventListener("click", teacherSync);
+  });
+  document.getElementById("reset-btn").addEventListener("click", teacherSync);
+  canvas.addEventListener("pointerup", function () { setTimeout(teacherSync, 0); });
+
+  /* Côté élève : on reproduit le choix du prof, sans changer la vue si l'élève est déjà dans le bon onglet */
+  function clickIf(selector) {
+    var el = document.querySelector(selector);
+    if (el) el.click();
+  }
+  function applyPieceSync(d) {
+    if (d.color && d.color !== pieceColor) clickIf('[data-color="' + d.color + '"]');
+    if (d.mode === "pieces") {
+      if (d.piece && d.piece !== pieceSel) clickIf('#piece-chips .chip[data-piece="' + d.piece + '"]');
+    } else if (d.mode === "moves") {
+      if (d.piece && d.piece !== "all" && d.piece !== moveType) clickIf('#moves-chips .chip[data-piece="' + d.piece + '"]');
+      if (typeof d.f === "number" && typeof d.r === "number" && (d.f !== movePos.f || d.r !== movePos.r)) {
+        moveAnim = { from: movePiece.position.clone(), to: new THREE.Vector3(sx(d.f), TOP, sz(d.r)), t: 0 };
+        movePos = { f: d.f, r: d.r };
+        refreshMoves();
+      }
+    }
+  }
+  var baseDoFollow = doFollow;
+  doFollow = function (d) {
+    if (!d) return;
+    var sameTab = d.mode === mode && (d.mode === "pieces" || d.mode === "moves");
+    if (!sameTab) baseDoFollow(d);
+    if (d.mode === "pieces" || d.mode === "moves") applyPieceSync(d);
+  };
+
+
 /* ---------- Boucle de rendu ---------- */
     function resize() {
     var w = stage.clientWidth, h = stage.clientHeight;

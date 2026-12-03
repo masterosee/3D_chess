@@ -61,8 +61,11 @@ def clean_workshop(content):
     return {"type": "wb", "pieces": pieces, "marks": marks, "event": event}
 
 
+PIECE_KEYS = {"all", "king", "queen", "rook", "bishop", "knight", "pawn"}
+COLORS = {"white", "black"}
+
 def clean_nav(content):
-    """Onglet (et leçon/étape) que le prof présente ; tout le reste est ignoré."""
+    """Onglet, leçon/étape, pièce, couleur et case que le prof présente ; tout le reste est ignoré."""
     mode = content.get("mode")
     if not isinstance(mode, str) or mode not in NAV_MODES:
         return None
@@ -70,6 +73,14 @@ def clean_nav(content):
     for key in ("lesson", "step"):
         v = content.get(key)
         if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 99:
+            nav[key] = v
+    for key in ("piece", "color"):
+        v = content.get(key)
+        if isinstance(v, str) and len(v) <= 20:
+            nav[key] = v
+    for key in ("f", "r"):
+        v = content.get(key)
+        if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 7:
             nav[key] = v
     return nav
 
