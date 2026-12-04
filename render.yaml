@@ -9,7 +9,7 @@ databases:
 
 services:
   - type: web
-    name: chess-classroom
+    name: echecs3d-ossiny
     runtime: python
     plan: free
     region: virginia
