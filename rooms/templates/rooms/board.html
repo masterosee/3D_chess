@@ -1981,17 +1981,17 @@
 /* ======================================================================
      Thèmes de plateau : couleurs des cases ET des pièces (choix mémorisé)
        ====================================================================== */
-  Object.assign(I18N.fr, { theme_aria: "Couleurs du plateau",
+  Object.assign(I18N.fr, { theme_aria: "Couleurs du plateau", theme_bw: "Noir et blanc",
     theme_classic: "Classique", theme_sun: "Orange-jaune", theme_indigo: "Indigo-violet", theme_haiti: "Haitian flag" });
-  Object.assign(I18N.en, { theme_aria: "Board colors",
+  Object.assign(I18N.en, { theme_aria: "Board colors", theme_bw: "Black and white",
     theme_classic: "Classic", theme_sun: "Orange-yellow", theme_indigo: "Indigo-purple", theme_haiti: "Haitian flag" });
-  Object.assign(I18N.es, { theme_aria: "Colores del tablero",
+  Object.assign(I18N.es, { theme_aria: "Colores del tablero", theme_bw: "Blanco y negro",
     theme_classic: "Clásico", theme_sun: "Naranja-amarillo", theme_indigo: "Índigo-púrpura", theme_haiti: "Haitian flag" });
 
   /* dark/light = cases ; white/black = pièces ; frame = bordure ; pedestal = socles de la vitrine.
      remap = couleurs de surbrillance qu'on remplace quand elles se confondent avec les cases. */
   var THEMES = {
-    classic: { dark: 0x6b3f1d, light: 0xcfb07a, white: 0xf3ead6, black: 0x3a2d22, frame: 0x4a2f19, pedestal: 0x5a3a1e, remap: null },
+    bw:      { dark: 0x4a4a4a, light: 0xcfcfcf, white: 0xffffff, black: 0x0d0d0d, frame: 0x1a1a1a, pedestal: 0x2a2a2a, remap: null }, light: 0xcfb07a, white: 0xf3ead6, black: 0x3a2d22, frame: 0x4a2f19, pedestal: 0x5a3a1e, remap: null },
     sun:     { dark: 0xc4560f, light: 0xffeaa6, white: 0xfff7e0, black: 0x4a1f06, frame: 0x7a3a0a, pedestal: 0x8a4a12,
                remap: { 0xe6d68c: 0x8fc3e8, 0x7d6b2a: 0x2f6a99 } },
     indigo:  { dark: 0x4535a6, light: 0xa797f2, white: 0xf6f2ff, black: 0x140c33, frame: 0x24185e, pedestal: 0x2c1f70,
@@ -1999,8 +1999,8 @@
     haiti:   { dark: 0x0b2a9c, light: 0xd21034, white: 0xfafafa, black: 0x0e1018, frame: 0x0a1a66, pedestal: 0x142a85,
                remap: { 0xa8322a: 0xff8aa0, 0xe5645a: 0xffc2cc } }
   };
-  var THEME_ORDER = ["classic", "sun", "indigo", "haiti"];
-  var themeKey = "classic";
+  var THEME_ORDER = ["bw", "classic", "sun", "indigo", "haiti"];
+  var themeKey = "bw";
   try { var savedTheme = localStorage.getItem("chess_theme"); if (savedTheme && THEMES[savedTheme]) themeKey = savedTheme; } catch (e) {}
 
   /* On repeint les cases APRÈS ton paintSquares d'origine : rien d'autre n'est modifié. */
