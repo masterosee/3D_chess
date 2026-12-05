@@ -407,400 +407,104 @@
         </div>
         <h1 data-i18n="title"></h1>
       </div>
-      <div class="hex-slot"><div class="hex-scale">
-<div class="hex-challenge-wrap">
-    <!-- Contour hexagonal en verre bombé 3D type "donut" -->
-    <svg class="hex-donut-frame" viewBox="0 0 156 172" aria-hidden="true">
-      <defs>
-        <linearGradient id="glassBodyGrad" x1="15%" y1="5%" x2="85%" y2="95%">
-          <stop offset="0%" stop-color="#c4f5ff" stop-opacity="0.72" />
-          <stop offset="35%" stop-color="#5ce1ff" stop-opacity="0.58" />
-          <stop offset="70%" stop-color="#1d8cf8" stop-opacity="0.62" />
-          <stop offset="100%" stop-color="#00ff88" stop-opacity="0.68" />
-        </linearGradient>
-
-        <filter id="glassDonut3D" x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="blurredAlpha" />
-
-          <feSpecularLighting
-            in="blurredAlpha"
-            surfaceScale="6"
-            specularConstant="1.35"
-            specularExponent="28"
-            lighting-color="#ffffff"
-            result="specLight"
-          >
-            <fePointLight x="44" y="25" z="65" />
-          </feSpecularLighting>
-          <feComposite in="specLight" in2="SourceAlpha" operator="in" result="clippedSpec" />
-
-          <feDiffuseLighting
-            in="blurredAlpha"
-            surfaceScale="4"
-            diffuseConstant="0.85"
-            lighting-color="#9beeff"
-            result="diffLight"
-          >
-            <feDistantLight azimuth="235" elevation="55" />
-          </feDiffuseLighting>
-          <feComposite in="diffLight" in2="SourceAlpha" operator="in" result="clippedDiff" />
-
-          <feOffset in="blurredAlpha" dx="0" dy="3" result="offsetShadow" />
-          <feComposite in="SourceAlpha" in2="offsetShadow" operator="out" result="innerRim" />
-          <feFlood flood-color="#021324" flood-opacity="0.65" result="darkColor" />
-          <feComposite in="darkColor" in2="innerRim" operator="in" result="darkRim" />
-
-          <feMerge>
-            <feMergeNode in="SourceGraphic" />
-            <feMergeNode in="clippedDiff" />
-            <feMergeNode in="darkRim" />
-            <feMergeNode in="clippedSpec" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      <path
-        d="M 78 14 L 139 47 L 139 125 L 78 158 L 17 125 L 17 47 Z"
-        fill="none"
-        stroke="url(#glassBodyGrad)"
-        stroke-width="14"
-        stroke-linejoin="round"
-        stroke-linecap="round"
-        filter="url(#glassDonut3D)"
-      />
-
-      <path
-        d="M 22 45 L 78 14 L 134 45"
-        fill="none"
-        stroke="#ffffff"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        opacity="0.78"
-      />
-    </svg>
-
-    <!-- Bouton Hexagonal Transparent Lumineux Animé -->
-    <a
-      href="https://chessmeta-ossinyb.web.app/"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="hex-challenge-btn"
-      data-hx-aria="aria"
-      aria-label="Défier un ami ou jouer contre l'IA, 1 contre 1"
-    >
-      <span class="hex-challenge-sweep"></span>
-
-      <!-- Médaillon lumineux compact -->
-      <span class="hex-challenge-orb">
-        <span class="hex-challenge-ring"></span>
-        <svg class="hex-challenge-icon" viewBox="0 0 64 64" width="20" height="20" aria-hidden="true">
-          <defs>
-            <linearGradient id="duelCyanGold" x1="10%" y1="0%" x2="90%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="45%" stop-color="#5ce1ff" />
-              <stop offset="85%" stop-color="#1d8cf8" />
-              <stop offset="100%" stop-color="#00ff88" />
-            </linearGradient>
-            <linearGradient id="duelGreenAccent" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#6effb2" />
-              <stop offset="100%" stop-color="#00c853" />
-            </linearGradient>
-          </defs>
-
-          <g>
-            <path d="M16 14 L22 14 L46 44 L42 48 L16 20 Z" fill="url(#duelCyanGold)" />
-            <path d="M16 14 L22 14 L34 29 L30 33 L16 18 Z" fill="#ffffff" opacity="0.65" />
-            <path d="M38 45 L49 36 L52 39 L41 48 Z" fill="url(#duelGreenAccent)" />
-            <path d="M46 45 L53 53 L50 56 L43 48 Z" fill="#8be9fd" />
-
-            <path d="M48 14 L42 14 L18 44 L22 48 L48 20 Z" fill="url(#duelCyanGold)" opacity="0.92" />
-            <path d="M26 45 L15 36 L12 39 L23 48 Z" fill="url(#duelGreenAccent)" />
-            <path d="M18 45 L11 53 L14 56 L21 48 Z" fill="#00ff88" />
-
-            <polygon points="32,25 34.5,30.5 40,33 34.5,35.5 32,41 29.5,35.5 24,33 29.5,30.5" fill="#ffffff" />
-          </g>
-        </svg>
-      </span>
-
-      <!-- Tous les textes : Défier un ami, jouer avec IA, 1v1 -->
-      <span class="hex-challenge-label">
-        <span data-hx="challenge">Défier un ami</span>
-        <span class="hex-sub-ai" data-hx="orplay">ou jouer vs IA</span>
-        <span class="hex-1v1-badge">1v1</span>
-      </span>
-    </a>
-  </div>
-      </div></div>
-
       <style>
-  .hex-variant-btn {
-    position: relative;
-    width: 156px;
-    height: 174px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    cursor: pointer;
-    user-select: none;
-    animation: hexVarFloat 3.4s ease-in-out infinite;
-    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.75))
-            drop-shadow(0 0 12px rgba(110, 255, 178, 0.35));
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
-  }
-
-  /* Extrusion 3D sous l'hexagone */
-  .hex-variant-depth {
-    position: absolute;
-    inset: 0;
-    transform: translateY(7px);
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: linear-gradient(180deg, #b8860b 0%, #00e676 60%, #004d2b 100%);
-    opacity: 0.92;
-    transition: transform 0.25s ease;
-  }
-
-  /* Face supérieure */
-  .hex-variant-surface {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: radial-gradient(
-      circle at 50% 34%,
-      rgba(255, 213, 79, 0.2) 0%,
-      rgba(0, 230, 118, 0.16) 35%,
-      rgba(10, 22, 34, 0.96) 68%,
-      #060e17 100%
-    );
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-
-  /* Bordure néon pulsative or / vert phosphorescent */
-  .hex-variant-surface::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    clip-path: polygon(
-      50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%,
-      50% 0%, 50% 2px, 2px 25.8%, 2px 74.2%, 50% 98%,
-      calc(100% - 2px) 74.2%, calc(100% - 2px) 25.8%, 50% 2px
-    );
-    background: linear-gradient(135deg, #ffd54f 0%, #6effb2 55%, #00e676 100%);
-    animation: hexVarPulse 2.4s ease-in-out infinite;
-    pointer-events: none;
-  }
-
-  /* Reflet lumineux balayant */
-  .hex-variant-sheen {
-    position: absolute;
-    top: -50%;
-    left: -130%;
-    width: 70%;
-    height: 200%;
-    background: linear-gradient(90deg, transparent, rgba(255, 243, 176, 0.22), transparent);
-    transform: rotate(25deg);
-    animation: hexVarSweep 4.2s infinite;
-    pointer-events: none;
-  }
-
-  /* Pastille circulaire centrale */
-  .hex-variant-orb {
-    position: relative;
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 213, 79, 0.32), rgba(0, 180, 100, 0.16) 70%, transparent 100%);
-    box-shadow: inset 0 0 12px rgba(255, 213, 79, 0.4), 0 0 16px rgba(110, 255, 178, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 9px;
-    perspective: 400px;
-  }
-
-  .hex-variant-ring {
-    position: absolute;
-    inset: 2px;
-    border-radius: 50%;
-    border: 1.5px dashed rgba(255, 213, 79, 0.7);
-    animation: hexVarSpin 8s linear infinite;
-  }
-
-  .hex-variant-crown {
-    position: relative;
-    z-index: 2;
-    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.65));
-    animation: hexVarCrown3D 3s ease-in-out infinite;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .hex-variant-title {
-    color: #ffffff;
-    font-size: 13.5px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 1.2;
-    text-shadow: 0 2px 8px rgba(255, 213, 79, 0.4);
-    margin-bottom: 3px;
-  }
-
-  .hex-variant-sub {
-    color: #9bb3c4;
-    font-size: 11px;
-    font-weight: 500;
-  }
-
-  /* Survol & Clic */
-  .hex-variant-btn:hover {
-    animation-play-state: paused;
-    transform: translateY(-5px) scale(1.05);
-    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.85))
-            drop-shadow(0 0 20px rgba(255, 213, 79, 0.55));
-  }
-
-  .hex-variant-btn:hover .hex-variant-depth {
-    transform: translateY(10px);
-  }
-
-  .hex-variant-btn:hover .hex-variant-crown {
-    transform: rotateY(22deg) scale(1.15) translateY(-2px);
-  }
-
-  .hex-variant-btn:hover .hex-variant-sub {
-    color: #ffd54f;
-  }
-
-  .hex-variant-btn:active {
-    transform: translateY(3px) scale(0.98);
-    transition-duration: 0.08s;
-  }
-
-  .hex-variant-btn:active .hex-variant-depth {
-    transform: translateY(2px);
-  }
-
-  @keyframes hexVarFloat {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-5px); }
-  }
-
-  @keyframes hexVarCrown3D {
-    0%, 100% { transform: rotateY(-10deg) translateY(0px); }
-    50% { transform: rotateY(10deg) translateY(-2px); }
-  }
-
-  @keyframes hexVarPulse {
-    0%, 100% { opacity: 0.65; }
-    50% { opacity: 1; }
-  }
-
-  @keyframes hexVarSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-
-  @keyframes hexVarSweep {
-    0%, 65% { left: -130%; }
-    100% { left: 160%; }
-  }
-
-  /* Emplacement : --s = taille (1 = 100 %, 0.9 = 90 %) */
-  .hex-var-slot { --s: 1; flex: none; position: relative; width: calc(156px * var(--s)); height: calc(174px * var(--s)); }
-  .hex-var-scale { width: 156px; height: 174px; transform: scale(var(--s)); transform-origin: 0 0; }
-  @media (prefers-reduced-motion: reduce) {
-    .hex-variant-btn, .hex-variant-surface::before, .hex-variant-sheen, .hex-variant-ring, .hex-variant-crown { animation: none !important; }
-  }
+  /* Deux boutons hexagonaux (style ChessMeta, sans contour) */
+  .hexb-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .hexb { --c: #00ced1; --c2: #00797a; --rgb: 0, 206, 209;
+          position: relative; flex: none; width: 124px; height: 108px; box-sizing: border-box;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+          padding: 0 18px; text-decoration: none; color: #fff; cursor: pointer;
+          transition: transform .25s ease; -webkit-tap-highlight-color: transparent; }
+  .hexb-gold { --c: #ffd54f; --c2: #9a6b00; --rgb: 255, 213, 79; }
+  .hexb::before { content: ""; position: absolute; inset: 0; z-index: 0;
+          clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+          background: rgba(0, 0, 0, .18); }
+  .hexb:hover { transform: translateY(-3px) scale(1.04); }
+  .hexb:focus-visible { outline: 3px solid rgba(255, 255, 255, .85); outline-offset: 3px; border-radius: 12px; }
+  .hexb-badge { position: relative; z-index: 1; width: 46px; height: 46px; border-radius: 50%;
+          display: grid; place-items: center;
+          background: radial-gradient(circle at 50% 45%, rgba(var(--rgb), .22) 0%, rgba(6, 38, 28, .85) 60%, rgba(4, 22, 18, .96) 100%);
+          box-shadow: 0 6px 14px rgba(0, 0, 0, .6), 0 0 12px rgba(var(--rgb), .25);
+          transition: box-shadow .25s ease; }
+  .hexb:hover .hexb-badge { box-shadow: 0 8px 18px rgba(0, 0, 0, .7), 0 0 20px rgba(var(--rgb), .6); }
+  .hexb-icon { width: 26px; height: 26px; color: var(--c);
+          filter: drop-shadow(0 1.5px 0 var(--c2)) drop-shadow(0 0 6px rgba(var(--rgb), .5)); }
+  .hexb-title { position: relative; z-index: 1; font: 700 12px/1.15 "Segoe UI", system-ui, sans-serif;
+          text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+  .hexb-sub { position: relative; z-index: 1; font: 500 9.5px/1.15 "Segoe UI", system-ui, sans-serif;
+          text-align: center; color: #9fb4c4; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); transition: color .25s; }
+  .hexb:hover .hexb-sub { color: var(--c); }
+  @media (max-width: 520px) { .hexb { width: 108px; height: 94px; padding: 0 14px; } .hexb-badge { width: 40px; height: 40px; } .hexb-icon { width: 22px; height: 22px; } }
 </style>
 
-<div class="hex-var-slot" style="--s:0.9"><div class="hex-var-scale">
-<a
-  href="https://chessqueenmeta-ossinyb.web.app/"
-  target="_blank"
-  rel="noopener noreferrer"
-  class="hex-variant-btn"
-  data-hxv-aria="aria"
-  aria-label="New Chess Variant: play now"
->
-  <!-- Épaisseur 3D inférieure -->
-  <span class="hex-variant-depth"></span>
-
-  <!-- Surface principale de l'hexagone -->
-  <span class="hex-variant-surface">
-    <span class="hex-variant-sheen"></span>
-
-    <!-- Médaillon lumineux avec couronne 3D -->
-    <span class="hex-variant-orb">
-      <span class="hex-variant-ring"></span>
-      <svg class="hex-variant-crown" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
-        <defs>
-          <linearGradient id="crown3DMain" x1="10%" y1="0%" x2="90%" y2="100%">
-            <stop offset="0%" stop-color="#fff3b0" />
-            <stop offset="45%" stop-color="#ffd54f" />
-            <stop offset="85%" stop-color="#6effb2" />
-            <stop offset="100%" stop-color="#00c853" />
-          </linearGradient>
-          <linearGradient id="crown3DBase" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#00796b" />
-            <stop offset="50%" stop-color="#ffd54f" />
-            <stop offset="100%" stop-color="#004d40" />
-          </linearGradient>
-        </defs>
-
-        <!-- Base 3D de la couronne -->
-        <ellipse cx="32" cy="50" rx="18" ry="4" fill="#03241d" />
-        <path d="M14 46 C14 50, 50 50, 50 46 L48 42 C48 45, 16 45, 16 42 Z" fill="url(#crown3DBase)" />
-
-        <!-- Corps sculpté de la couronne -->
-        <path
-          d="M16 42 L11 22 L23 30 L32 15 L41 30 L53 22 L48 42 Z"
-          fill="url(#crown3DMain)"
-        />
-        <!-- Joyaux lumineux sur les pointes -->
-        <circle cx="11" cy="20" r="2.6" fill="#ffffff" />
-        <circle cx="32" cy="13" r="3.2" fill="#ffffff" />
-        <circle cx="53" cy="20" r="2.6" fill="#ffffff" />
+<div class="hexb-row">
+  <a class="hexb" href="https://chessmeta-ossinyb.web.app/" target="_blank" rel="noopener noreferrer"
+     data-hb-aria="a1" aria-label="Jouer contre l'IA ou défier un ami">
+    <span class="hexb-badge">
+      <svg class="hexb-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <!-- épée 1 : pointe en haut à droite -->
+        <line x1="52" y1="10" x2="24" y2="38" />
+        <line x1="19.8" y1="33.8" x2="28.2" y2="42.2" />
+        <line x1="24" y1="38" x2="15" y2="47" />
+        <circle cx="12.5" cy="49.5" r="2.5" />
+        <!-- épée 2 : pointe en haut à gauche -->
+        <line x1="12" y1="10" x2="40" y2="38" />
+        <line x1="35.8" y1="42.2" x2="44.2" y2="33.8" />
+        <line x1="40" y1="38" x2="49" y2="47" />
+        <circle cx="51.5" cy="49.5" r="2.5" />
       </svg>
     </span>
+    <span class="hexb-title" data-hb="t1">Jouer vs IA</span>
+    <span class="hexb-sub" data-hb="s1">ou défier un ami</span>
+  </a>
 
-    <!-- Textes -->
-    <span class="hex-variant-title" data-hxv="title">New Chess Variant</span>
-    <span class="hex-variant-sub" data-hxv="sub">Play now</span>
-  </span>
-</a>
-</div></div>
+  <a class="hexb hexb-gold" href="https://chessqueenmeta-ossinyb.web.app/" target="_blank" rel="noopener noreferrer"
+     data-hb-aria="a2" aria-label="Nouvelle variante d'échecs : jouer maintenant">
+    <span class="hexb-badge">
+      <svg class="hexb-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 19V11C9 9.9 9.9 9 11 9H19" />
+        <path d="M45 9H53C54.1 9 55 9.9 55 11V19" />
+        <path d="M55 45V53C55 54.1 54.1 55 53 55H45" />
+        <path d="M19 55H11C9.9 55 9 54.1 9 53V45" />
+        <polygon points="29,16 41,23 41,37 29,44 17,37 17,23" />
+        <line x1="41" y1="23" x2="47" y2="27" />
+        <line x1="41" y1="37" x2="47" y2="41" />
+        <line x1="29" y1="44" x2="35" y2="48" />
+        <polyline points="47,27 47,41 35,48" />
+      </svg>
+    </span>
+    <span class="hexb-title" data-hb="t2">Nouvelle variante</span>
+    <span class="hexb-sub" data-hb="s2">Jouer maintenant</span>
+  </a>
+</div>
 
 <script>
-/* Traduction du bouton (EN / FR / ES) : suit <html lang="..."> ou "chess_lang"; anglais par défaut. */
+/* Traduction des deux boutons : suit <html lang="fr|en|es"> (ou "chess_lang"). */
 (function () {
   "use strict";
   var T = {
-    en: { title: "New Chess Variant", sub: "Play now", aria: "New Chess Variant: play now" },
-    fr: { title: "Nouvelle variante d'échecs", sub: "Jouer maintenant", aria: "Nouvelle variante d'échecs : jouer maintenant" },
-    es: { title: "Nueva variante de ajedrez", sub: "Jugar ahora", aria: "Nueva variante de ajedrez: jugar ahora" }
+    fr: { t1: "Jouer vs IA", s1: "ou défier un ami", a1: "Jouer contre l'IA ou défier un ami",
+          t2: "Nouvelle variante", s2: "Jouer maintenant", a2: "Nouvelle variante d'échecs : jouer maintenant" },
+    en: { t1: "Play vs AI", s1: "or challenge a friend", a1: "Play against the AI or challenge a friend",
+          t2: "New variant", s2: "Play now", a2: "New chess variant: play now" },
+    es: { t1: "Jugar vs IA", s1: "o desafía a un amigo", a1: "Juega contra la IA o desafía a un amigo",
+          t2: "Nueva variante", s2: "Jugar ahora", a2: "Nueva variante de ajedrez: jugar ahora" }
   };
   function current() {
     var l = (document.documentElement.lang || "").slice(0, 2).toLowerCase();
     if (!T[l]) { try { l = localStorage.getItem("chess_lang") || ""; } catch (e) {} }
-    return T[l] ? l : "en";
+    return T[l] ? l : "fr";
   }
   function apply() {
     var t = T[current()];
-    Array.prototype.forEach.call(document.querySelectorAll("[data-hxv]"), function (el) { el.textContent = t[el.getAttribute("data-hxv")]; });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-hxv-aria]"), function (el) { el.setAttribute("aria-label", t[el.getAttribute("data-hxv-aria")]); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hb]"), function (el) { el.textContent = t[el.getAttribute("data-hb")]; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hb-aria]"), function (el) { el.setAttribute("aria-label", t[el.getAttribute("data-hb-aria")]); });
   }
   apply();
   if (window.MutationObserver) new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 })();
 </script>
+
       <div class="langs" role="group" data-i18n-aria="lang_group">
         <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Français (Haïti)" title="Français"><img src="data:image/webp;base64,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" alt="" width="44" height="44" draggable="false"></button>
         <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English (USA)" title="English"><img src="data:image/webp;base64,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" alt="" width="44" height="44" draggable="false"></button>
