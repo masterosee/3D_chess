@@ -82,6 +82,11 @@ def clean_nav(content):
         v = content.get(key)
         if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 7:
             nav[key] = v
+    line = content.get("line")
+    if isinstance(line, str) and line in ("none", "file", "rank", "diag"):
+        nav["line"] = line
+    if isinstance(content.get("start"), bool):
+        nav["start"] = content["start"]
     return nav
 
 

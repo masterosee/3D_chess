@@ -2097,14 +2097,15 @@
     if (isLearn(mode)) { msg.lesson = learnPos[mode].l; msg.step = learnPos[mode].s; }
     if (mode === "pieces") { msg.piece = pieceSel; msg.color = pieceColor; }
     if (mode === "moves") { msg.piece = moveType; msg.color = pieceColor; msg.f = movePos.f; msg.r = movePos.r; }
+    if (mode === "board") { msg.line = lineMode; if (selSq) { msg.f = selSq.f; msg.r = selSq.r; } msg.start = document.getElementById("show-start").checked; }
     sendLive(msg);
   };
 
   /* Côté prof : on envoie dès qu'il clique une pièce, une couleur ou une case verte */
   var lastSyncKey = "";
   function teacherSync() {
-    if (!isTeacher || (mode !== "pieces" && mode !== "moves")) return;
-    var k = mode === "pieces"
+    if (!isTeacher || (mode !== "pieces" && mode !== "moves" && mode !== "board")) return;
+    var k = mode === "board" ? ("board" + lineMode + (selSq ? selSq.f + "," + selSq.r : "-") + document.getElementById("show-start").checked) : mode === "pieces"
       ? mode + pieceSel + pieceColor
       : mode + moveType + pieceColor + movePos.f + movePos.r;
     if (k === lastSyncKey) return;
@@ -2118,6 +2119,8 @@
   });
   document.getElementById("reset-btn").addEventListener("click", teacherSync);
   canvas.addEventListener("pointerup", function () { setTimeout(teacherSync, 0); });
+  document.getElementById("line-modes").addEventListener("click", teacherSync);
+  document.getElementById("show-start").addEventListener("change", teacherSync);
 
   /* Côté élève : on reproduit le choix du prof, sans changer la vue si l'élève est déjà dans le bon onglet */
   function clickIf(selector) {
@@ -2125,7 +2128,13 @@
     if (el) el.click();
   }
   function applyPieceSync(d) {
-    if (d.color && d.color !== pieceColor) clickIf('[data-color="' + d.color + '"]');
+    if (d.mode === "board") {
+      if (d.line && d.line !== lineMode) clickIf('#line-modes .chip[data-line="' + d.line + '"]');
+      if (typeof d.f === "number" && typeof d.r === "number") { selSq = { f: d.f, r: d.r }; describeSquare(); paintSquares(); }
+      var ss = document.getElementById("show-start");
+      if (typeof d.start === "boolean" && ss.checked !== d.start) ss.click();
+      return;
+    }    if (d.color && d.color !== pieceColor) clickIf('[data-color="' + d.color + '"]');
     if (d.mode === "pieces") {
       if (d.piece && d.piece !== pieceSel) clickIf('#piece-chips .chip[data-piece="' + d.piece + '"]');
     } else if (d.mode === "moves") {
@@ -2140,9 +2149,9 @@
   var baseDoFollow = doFollow;
   doFollow = function (d) {
     if (!d) return;
-    var sameTab = d.mode === mode && (d.mode === "pieces" || d.mode === "moves");
+    var sameTab = d.mode === mode && (d.mode === "pieces" || d.mode === "moves" || d.mode === "board");
     if (!sameTab) baseDoFollow(d);
-    if (d.mode === "pieces" || d.mode === "moves") applyPieceSync(d);
+    if (d.mode === "pieces" || d.mode === "moves" || d.mode === "board") applyPieceSync(d);
   };
 
 
