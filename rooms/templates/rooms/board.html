@@ -2040,6 +2040,10 @@
     b.style.cssText = "width:34px;height:34px;min-height:0;padding:0;border-radius:50%;cursor:pointer;" +
       "border:2px solid rgba(255,255,255,.4);transition:transform .15s, box-shadow .15s;" +
       "background:linear-gradient(135deg," + hexCss(T.dark) + " 50%," + hexCss(T.light) + " 50%);";
+    if (k === "haiti") {
+      var fi = document.querySelector('.flag[data-lang="fr"] img');
+      if (fi) b.style.background = 'url("' + fi.src + '") center / cover no-repeat';
+    }
     themeBox.appendChild(b);
   });
   themeBox.addEventListener("click", function (e) {
