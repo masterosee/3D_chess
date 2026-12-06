@@ -122,6 +122,8 @@
   .banner.draw { background: #475569; }
   .banner[hidden] { display: none; }
   .follow-box { font-weight: 600; padding: 0 4px; }
+  .tab.locked, .tab:disabled { opacity: .45; cursor: not-allowed; }
+  .tab.locked::after { content: " \1F512"; }
   .visio { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .visio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .visio-bar [hidden] { display: none !important; }
@@ -1296,6 +1298,10 @@
         lastErr = null; showErr();
       } else if (data.type === "wb") {
         wbReceive(data);
+      } else if (data.type === "access") {
+        accessFree = !!data.free;
+        var ft = document.getElementById("free-toggle"); if (ft) ft.checked = accessFree;
+        applyAccess();
       } else if (data.type === "nav") {
         applyNav(data);
       } else if (data.type === "error") {
@@ -1981,11 +1987,11 @@
 /* ======================================================================
      Thèmes de plateau : couleurs des cases ET des pièces (choix mémorisé)
        ====================================================================== */
-  Object.assign(I18N.fr, { theme_aria: "Couleurs du plateau", theme_bw: "Noir et blanc",
+  Object.assign(I18N.fr, { theme_aria: "Couleurs du plateau", free_nav: "Autoriser la navigation libre des \u00e9l\u00e8ves", theme_bw: "Noir et blanc",
     theme_classic: "Classique", theme_sun: "Orange-jaune", theme_indigo: "Indigo-violet", theme_haiti: "Haitian flag" });
-  Object.assign(I18N.en, { theme_aria: "Board colors", theme_bw: "Black and white",
+  Object.assign(I18N.en, { theme_aria: "Board colors", free_nav: "Let students browse freely", theme_bw: "Black and white",
     theme_classic: "Classic", theme_sun: "Orange-yellow", theme_indigo: "Indigo-purple", theme_haiti: "Haitian flag" });
-  Object.assign(I18N.es, { theme_aria: "Colores del tablero", theme_bw: "Blanco y negro",
+  Object.assign(I18N.es, { theme_aria: "Colores del tablero", free_nav: "Permitir que los alumnos naveguen libremente", theme_bw: "Blanco y negro",
     theme_classic: "Clásico", theme_sun: "Naranja-amarillo", theme_indigo: "Índigo-púrpura", theme_haiti: "Haitian flag" });
 
   /* dark/light = cases ; white/black = pièces ; frame = bordure ; pedestal = socles de la vitrine.
@@ -2102,6 +2108,42 @@
   };
 
   /* Côté prof : on envoie dès qu'il clique une pièce, une couleur ou une case verte */
+  /* ---------- Acces des eleves : tout est verrouille sauf "Jouer en direct" ; le prof peut autoriser ---------- */
+  var accessFree = false;
+  function applyAccess() {
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+      var lock = !isTeacher && !accessFree && t.dataset.mode !== "play";
+      t.disabled = lock;
+      t.classList.toggle("locked", lock);
+    });
+    if (isTeacher) return;
+    var f = followBox(), box = f ? f.parentNode : null;
+    if (!accessFree) {
+      if (f) f.checked = true;
+      if (box) box.hidden = true;
+      if (lastNav) doFollow(lastNav);
+    } else if (box) box.hidden = false;
+  }
+  var baseUserNav = userNav;
+  userNav = function () {
+    baseUserNav();
+    if (!isTeacher && !accessFree) { var f = followBox(); if (f) f.checked = true; }
+  };
+  if (isTeacher) {
+    var fl = document.createElement("label");
+    fl.className = "check follow-box";
+    var fi = document.createElement("input");
+    fi.type = "checkbox"; fi.id = "free-toggle";
+    var fs = document.createElement("span");
+    fs.setAttribute("data-i18n", "free_nav");
+    fs.textContent = "Autoriser la navigation libre des \u00e9l\u00e8ves";
+    fl.appendChild(fi); fl.appendChild(document.createTextNode(" ")); fl.appendChild(fs);
+    var tabsBar = document.querySelector(".tabs");
+    tabsBar.parentNode.insertBefore(fl, tabsBar.nextSibling);
+    fi.addEventListener("change", function () { sendLive({ type: "access", free: fi.checked }); });
+  }
+  applyAccess();
+
   var lastSyncKey = "";
   function teacherSync() {
     if (!isTeacher || (mode !== "pieces" && mode !== "moves" && mode !== "board")) return;

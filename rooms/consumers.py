@@ -3,6 +3,7 @@ import re
 import chess
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
+ACCESS = {}   # navigation libre des eleves, par salle (faux = verrouille)
 BOARDS = {}      # partie en direct, par salle
 WORKSHOPS = {}   # atelier (placement libre des pièces), par salle
 NAVS = {}        # dernier onglet ouvert par le prof, par salle (« Suivre le prof »)
@@ -109,6 +110,7 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
         await self.accept()
         await self.send_json(snapshot(self.board))
         await self.send_json(workshop_snapshot(self.room))
+        await self.send_json(ACCESS.get(self.room, {"type": "access", "free": False}))
         if self.room in NAVS:
             await self.send_json(NAVS[self.room])
 
@@ -122,6 +124,11 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
             return
         kind = content.get("type")
 
+        if kind == "access":                  # le prof autorise (ou non) la navigation libre des eleves
+            payload = {"type": "access", "free": bool(content.get("free"))}
+            ACCESS[self.room] = payload
+            await self.channel_layer.group_send(self.group, {"type": "broadcast", "payload": payload})
+            return
         if kind == "nav":                     # le prof change d'onglet : les élèves qui le suivent le suivent
             nav = clean_nav(content)
             if nav:
