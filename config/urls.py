@@ -10,6 +10,7 @@ urlpatterns = [
     path("accounts/signup/", signup_view, name="signup"),
     path("accounts/", include("django.contrib.auth.urls")),
     path("board/<str:room>/", views.board),
+    path("livekit-token/<str:room>/", views.livekit_token),
 ]
 
 
