@@ -460,7 +460,7 @@
     <span class="hexb-sub" data-hb="s1">ou défier un ami</span>
   </a>
 
-  <a class="hexb hexb-gold" href="https://chessqueenmeta-ossinyb.web.app/" target="_blank" rel="noopener noreferrer"
+  <a class="hexb hexb-gold" href="#" data-url="https://chessqueenmeta-ossinyb.web.app/" onclick="return comingSoon(event);"
      data-hb-aria="a2" aria-label="Nouvelle variante d'échecs : jouer maintenant">
     <span class="hexb-badge">
       <svg class="hexb-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2320,5 +2320,28 @@
     }
   })();
   </script>
-</body>
+
+<style>
+  #soon-toast {
+    position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px);
+    background: rgba(10, 22, 34, 0.95); color: #fff; padding: 12px 20px;
+    border: 1px solid #00E676; border-radius: 12px; font-size: 14px;
+    box-shadow: 0 0 16px rgba(0, 230, 118, 0.35); z-index: 99999;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+    text-align: center; max-width: 90vw;
+  }
+  #soon-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<div id="soon-toast" role="status" aria-live="polite">Bient&ocirc;t disponible &nbsp;|&nbsp; Available soon &nbsp;|&nbsp; Pr&oacute;ximamente</div>
+<script>
+  // Pour reactiver le lien : remplacer le corps par window.open(el.dataset.url, '_blank', 'noopener');
+  function comingSoon(e) {
+    e.preventDefault();
+    var t = document.getElementById('soon-toast');
+    t.classList.add('show');
+    clearTimeout(window._soonTimer);
+    window._soonTimer = setTimeout(function () { t.classList.remove('show'); }, 2800);
+    return false;
+  }
+</script></body>
 </html>
