@@ -2144,6 +2144,18 @@
   }
   applyAccess();
 
+  /* ---------- Code du cours (visible par le prof, clic = copier) ---------- */
+  if (isTeacher) {
+    var codeBadge = document.createElement("span");
+    codeBadge.className = "check follow-box";
+    codeBadge.style.cursor = "pointer";
+    codeBadge.title = "Copier / Copy";
+    codeBadge.textContent = "Code : " + ROOM;
+    codeBadge.addEventListener("click", function () { try { navigator.clipboard.writeText(ROOM); } catch (e) {} });
+    var codeBar = document.querySelector(".tabs");
+    codeBar.parentNode.insertBefore(codeBadge, codeBar.nextSibling);
+  }
+
   var lastSyncKey = "";
   function teacherSync() {
     if (!isTeacher || (mode !== "pieces" && mode !== "moves" && mode !== "board")) return;

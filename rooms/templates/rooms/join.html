@@ -1,0 +1,83 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rejoindre un cours</title>
+<style>
+  :root { --green:#1fe86a; --teal:#19b6a0; --blue:#1d6fd6; --text:#f2fbff; --muted:rgba(242,251,255,.72); }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--text);
+    background: linear-gradient(rgba(5,20,50,.35), rgba(5,20,50,.55)), url("{% static 'rooms/fond-pyramide.webp' %}") center / cover no-repeat fixed;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .card { width: 100%; max-width: 420px; padding: 34px 32px 28px; border-radius: 20px;
+    background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 45%, rgba(8,28,66,.22));
+    border: 1px solid rgba(255,255,255,.38); box-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.45);
+    -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  h1 { margin: 0; text-align: center; font-size: 23px; font-weight: 700; }
+  .subtitle { margin: 8px 0 22px; text-align: center; font-size: 14px; color: var(--muted); }
+  label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  input[type="text"] { width: 100%; padding: 14px; font-size: 20px; letter-spacing: 3px; text-align: center; text-transform: uppercase;
+    color: var(--text); background: rgba(5,20,50,.30); border: 1px solid rgba(255,255,255,.30); border-radius: 10px; outline: none; }
+  input[type="text"]:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(31,232,106,.25); }
+  .errors { margin: 0 0 16px; padding: 10px 14px; list-style: none; font-size: 14px; color: #ffd5d5;
+    background: rgba(220,50,50,.25); border: 1px solid rgba(255,120,120,.5); border-radius: 10px; }
+  button.go { width: 100%; margin-top: 16px; padding: 13px 20px; font-size: 16px; font-weight: 700; color: #04210f; cursor: pointer;
+    background: linear-gradient(90deg, var(--green), var(--teal) 50%, var(--blue)); border: 0; border-radius: 10px;
+    box-shadow: 0 8px 22px rgba(25,182,160,.35); }
+  .alt { margin: 18px 0 0; text-align: center; }
+  button.link { background: none; border: 0; color: #7dffb0; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: underline; }
+  .langs { position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 12px; }
+  .flag { --c: #3b82ff; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid var(--c); background: #000;
+    cursor: pointer; overflow: hidden; opacity: .55; box-shadow: 0 0 4px var(--c); transition: opacity .2s, transform .2s; }
+  .flag img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .flag[data-lang="en"] { --c: #ff375f; } .flag[data-lang="es"] { --c: #ffd60a; }
+  .flag[aria-pressed="true"] { opacity: 1; transform: scale(1.12); box-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 32px var(--c); }
+  @media (max-width: 420px) { .card { padding: 26px 20px 22px; } .langs { gap: 8px; } .flag { width: 34px; height: 34px; } }
+</style>
+</head>
+<body>
+  <div class="langs" role="group" aria-label="Langue">
+    <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Français"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40"></button>
+    <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40"></button>
+    <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Español"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40"></button>
+  </div>
+  <main class="card">
+    <h1 data-i18n="h1">Entre le code de ton cours</h1>
+    <p class="subtitle" data-i18n="sub">Ton professeur te donne ce code.</p>
+    {% if error %}<ul class="errors"><li data-i18n="err_unknown">Code inconnu. Vérifie auprès de ton professeur.</li></ul>{% elif closed %}<ul class="errors"><li data-i18n="err_closed">Ce cours n’est pas disponible pour le moment.</li></ul>{% endif %}
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      <label for="code" data-i18n="label">Code du cours</label>
+      <input type="text" name="code" id="code" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false" autofocus required placeholder="MATH6">
+      <button class="go" type="submit" data-i18n="btn">Entrer dans le cours</button>
+    </form>
+    <form method="post" action="{% url 'logout' %}" class="alt">{% csrf_token %}<button class="link" type="submit" data-i18n="logout">Se déconnecter</button></form>
+  </main>
+<script>
+(function () {
+  "use strict";
+  var T = {
+    fr: { title: "Rejoindre un cours", h1: "Entre le code de ton cours", sub: "Ton professeur te donne ce code.", label: "Code du cours",
+          btn: "Entrer dans le cours", logout: "Se déconnecter", err_unknown: "Code inconnu. Vérifie auprès de ton professeur.", err_closed: "Ce cours n’est pas disponible pour le moment." },
+    en: { title: "Join a class", h1: "Enter your class code", sub: "Your teacher gives you this code.", label: "Class code",
+          btn: "Join the class", logout: "Log out", err_unknown: "Unknown code. Check with your teacher.", err_closed: "This class is not available right now." },
+    es: { title: "Unirse a una clase", h1: "Introduce el código de tu clase", sub: "Tu profesor te da este código.", label: "Código de la clase",
+          btn: "Entrar en la clase", logout: "Cerrar sesión", err_unknown: "Código desconocido. Pregunta a tu profesor.", err_closed: "Esta clase no está disponible por ahora." }
+  };
+  var LANG = "fr";
+  try { var s = localStorage.getItem("chess_lang"); if (s && T[s]) LANG = s; } catch (e) {}
+  function apply(l) {
+    LANG = l;
+    try { localStorage.setItem("chess_lang", l); } catch (e) {}
+    document.documentElement.lang = l; document.title = T[l].title;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { el.textContent = T[l][el.getAttribute("data-i18n")]; });
+    Array.prototype.forEach.call(document.querySelectorAll(".flag"), function (f) { f.setAttribute("aria-pressed", String(f.getAttribute("data-lang") === l)); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".flag"), function (f) { f.addEventListener("click", function () { apply(f.getAttribute("data-lang")); }); });
+  apply(LANG);
+})();
+</script>
+</body>
+</html>

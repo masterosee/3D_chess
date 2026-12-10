@@ -5,7 +5,9 @@ from rooms.signup import signup_view
 from rooms import views
 
 urlpatterns = [
-    path("", RedirectView.as_view(url="/board/cours1/")),
+    path("", views.home, name="home"),
+    path("join/", views.join, name="join"),
+    path("cours/", views.teacher_home, name="teacher_home"),
     path("admin/", admin.site.urls),
     path("accounts/signup/", signup_view, name="signup"),
     path("accounts/", include("django.contrib.auth.urls")),

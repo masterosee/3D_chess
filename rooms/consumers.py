@@ -8,6 +8,15 @@ BOARDS = {}      # partie en direct, par salle
 WORKSHOPS = {}   # atelier (placement libre des pièces), par salle
 NAVS = {}        # dernier onglet ouvert par le prof, par salle (« Suivre le prof »)
 
+from channels.db import database_sync_to_async
+
+
+@database_sync_to_async
+def room_allowed(user, room):
+    from .models import Classroom
+    return bool(user.is_staff or Classroom.objects.filter(code=room, active=True).exists())
+
+
 SQUARE = re.compile(r"^[a-h][1-8]$")
 PIECE_CHARS = set("KQRBNPkqrbnp")
 MARK_CHARS = {"y", "r", "g"}
@@ -100,6 +109,9 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         user = self.scope["user"]
         if not user.is_authenticated:
+            await self.close()
+            return
+        if not await room_allowed(user, self.scope["url_route"]["kwargs"]["room"]):
             await self.close()
             return
         self.is_teacher = user.is_staff

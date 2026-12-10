@@ -3,6 +3,10 @@ from django.shortcuts import render
 
 @login_required
 def board(request, room):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", room):
+        raise Http404("salle inconnue")
+    if not _room_ok(request.user, room):
+        return redirect("/join/?closed=1")
     return render(request, "rooms/board.html", {
         "room": room,
         "is_teacher": request.user.is_staff,
@@ -16,6 +20,8 @@ def livekit_token(request, room):
     from django.http import Http404, JsonResponse
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", room):
+        raise Http404("salle inconnue")
+    if not _room_ok(request.user, room):
         raise Http404("salle inconnue")
     url = os.environ.get("LIVEKIT_URL", "")
     key = os.environ.get("LIVEKIT_API_KEY", "")
@@ -45,3 +51,50 @@ def livekit_token(request, room):
         .to_jwt()
     )
     return JsonResponse({"url": url, "token": token})
+
+# ===== Code d'acces des eleves =====
+import re
+from django.http import Http404
+from django.shortcuts import redirect
+from .models import Classroom
+
+
+def _room_ok(user, room):
+    """Le prof entre partout ; l'eleve seulement dans un cours actif (code connu)."""
+    if user.is_staff:
+        return True
+    return Classroom.objects.filter(code=room, active=True).exists()
+
+
+@login_required
+def home(request):
+    if request.user.is_staff:
+        return redirect("/cours/")
+    code = request.session.get("room_code")
+    if code and Classroom.objects.filter(code=code, active=True).exists():
+        return redirect("/board/%s/" % code)
+    return redirect("/join/")
+
+
+@login_required
+def join(request):
+    error = ""
+    if request.method == "POST":
+        code = (request.POST.get("code") or "").strip()
+        found = Classroom.objects.filter(code__iexact=code, active=True).first() if code else None
+        if found:
+            request.session["room_code"] = found.code
+            return redirect("/board/%s/" % found.code)
+        error = "1"
+    return render(request, "rooms/join.html", {
+        "error": error,
+        "closed": request.GET.get("closed") == "1",
+        "is_teacher": request.user.is_staff,
+    })
+
+
+@login_required
+def teacher_home(request):
+    if not request.user.is_staff:
+        return redirect("/join/")
+    return render(request, "rooms/teacher_home.html", {"classrooms": Classroom.objects.all()})
