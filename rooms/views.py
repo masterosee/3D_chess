@@ -97,4 +97,27 @@ def join(request):
 def teacher_home(request):
     if not request.user.is_staff:
         return redirect("/join/")
-    return render(request, "rooms/teacher_home.html", {"classrooms": Classroom.objects.all()})
+    from django.core.exceptions import ValidationError
+    error = ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "add":
+            c = Classroom(code=(request.POST.get("code") or "").strip().upper(),
+                          name=(request.POST.get("name") or "").strip()[:100],
+                          teacher=request.user)
+            try:
+                c.full_clean()
+                c.save()
+                return redirect("/cours/")
+            except ValidationError as e:
+                error = " ".join(m for msgs in e.message_dict.values() for m in msgs)
+        elif action in ("toggle", "delete"):
+            c = Classroom.objects.filter(pk=request.POST.get("id")).first()
+            if c:
+                if action == "toggle":
+                    c.active = not c.active
+                    c.save()
+                else:
+                    c.delete()
+            return redirect("/cours/")
+    return render(request, "rooms/teacher_home.html", {"classrooms": Classroom.objects.all(), "error": error})
