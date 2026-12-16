@@ -140,7 +140,7 @@ def teacher_home(request):
                     error = problem(e)
             if not error:
                 return redirect("/cours/")
-        elif action == "promote":
+        elif action == "promote" and me.is_superuser:
             u = User.objects.filter(username__iexact=(request.POST.get("username") or "").strip()).first()
             if not u:
                 error = "Aucun compte avec ce nom. Ton collègue doit d'abord créer son compte sur la page « Créer un compte »."
@@ -148,7 +148,7 @@ def teacher_home(request):
                 u.is_staff = True
                 u.save()
                 return redirect("/cours/")
-        elif action == "demote":
+        elif action == "demote" and me.is_superuser:
             u = User.objects.filter(pk=request.POST.get("id")).first()
             if u and u != me and not u.is_superuser:
                 u.is_staff = False

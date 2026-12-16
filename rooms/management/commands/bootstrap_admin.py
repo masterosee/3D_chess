@@ -11,6 +11,17 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        owner = os.environ.get("OWNER_USERNAME", "").strip()
+        if owner:
+            _User = get_user_model()
+            _u = _User.objects.filter(username__iexact=owner).first()
+            if _u is None:
+                self.stdout.write("OWNER_USERNAME : aucun compte nomme « %s »." % owner)
+            else:
+                if not (_u.is_staff and _u.is_superuser):
+                    _u.is_staff = _u.is_superuser = True
+                    _u.save()
+                self.stdout.write("Administrateur : « %s »." % _u.username)
         username = os.environ.get("ADMIN_USERNAME", "").strip()
         password = os.environ.get("ADMIN_PASSWORD", "")
         if not username or not password:

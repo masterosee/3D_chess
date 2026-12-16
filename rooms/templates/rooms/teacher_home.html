@@ -83,12 +83,13 @@
     <h2>Professeurs</h2>
     {% for t in teachers %}
       <div class="row">
-        <span class="name" style="color:var(--text)">{{ t.username }}{% if t == me %} (toi){% endif %}</span>
-        {% if t != me and not t.is_superuser %}
+        <span class="name" style="color:var(--text)">{{ t.username }}{% if t == me %} (toi){% endif %}{% if t.is_superuser %} · administrateur{% endif %}</span>
+        {% if me.is_superuser and t != me and not t.is_superuser %}
         <form class="inline" method="post" onsubmit="return confirm('Retirer les droits de professeur à {{ t.username|escapejs }} ?');">{% csrf_token %}<input type="hidden" name="action" value="demote"><input type="hidden" name="id" value="{{ t.id }}"><button class="btn del" type="submit">Retirer</button></form>
         {% endif %}
       </div>
     {% endfor %}
+{% if me.is_superuser %}
     <div class="box">
       <b>Ajouter un professeur</b>
       <form method="post" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="action" value="promote">
@@ -99,6 +100,9 @@
         <p class="hint">Ton collègue crée d’abord son compte (page « Créer un compte »), puis tu tapes ici son nom d’utilisateur. Il aura ses propres cours.</p>
       </form>
     </div>
+    {% else %}
+    <p class="hint">Seul l’administrateur du site peut ajouter ou retirer des professeurs.</p>
+    {% endif %}
   </main>
 </body>
 </html>
