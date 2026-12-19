@@ -397,6 +397,7 @@
 
 </style>
 <link rel="stylesheet" href="{% static 'rooms/theme.css' %}">
+  <script src="{% static 'rooms/knight_data.js' %}"></script>
 </head>
 <body>
 
@@ -818,6 +819,14 @@
       g.add(lathe(BASE.concat([[0.24, 0.45], [0.16, 0.95], [0.21, 1.2], [0.32, 1.42], [0.36, 1.56], [0.28, 1.63], [0.001, 1.63]]), mat));
       g.add(box(0.1, 0.4, 0.1, 0, 1.86, 0, mat));
       g.add(box(0.32, 0.1, 0.1, 0, 1.9, 0, mat));
+    } else if (type === "knight" && window.buildKnightGeometry) {
+      if (!THREE.BufferGeometry.prototype.setAttribute && THREE.BufferGeometry.prototype.addAttribute) THREE.BufferGeometry.prototype.setAttribute = THREE.BufferGeometry.prototype.addAttribute;
+      var kg = window.buildKnightGeometry(THREE);
+      kg.rotateY(Math.PI / 2);
+      kg.scale(1.6, 1.6, 1.6);
+      var kn = new THREE.Mesh(kg, mat);
+      kn.castShadow = true; kn.receiveShadow = true;
+      g.add(kn);
     } else if (type === "knight") {
       g.add(lathe(BASE.concat([[0.33, 0.26], [0.001, 0.26]]), mat));
       var s = new THREE.Shape();
