@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("join/", views.join, name="join"),
     path("cours/", views.teacher_home, name="teacher_home"),
+    path("suivi-profs/", views.teacher_stats, name="teacher_stats"),
     path("admin/", admin.site.urls),
     path("accounts/signup/", signup_view, name="signup"),
     path("accounts/", include("django.contrib.auth.urls")),

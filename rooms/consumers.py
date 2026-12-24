@@ -11,10 +11,57 @@ NAVS = {}        # dernier onglet ouvert par le prof, par salle (« Suivre le pr
 from channels.db import database_sync_to_async
 
 
+PRESENCE = {}   # salle -> {"teacher": connexions du prof, "students": {nom: connexions}}
+
+
 @database_sync_to_async
 def room_allowed(user, room):
-    from .models import Classroom
-    return bool(user.is_staff or Classroom.objects.filter(code=room, active=True).exists())
+    from .access import classroom_ok
+    return classroom_ok(user, room)
+
+
+def _log_presence(room, user, joined):
+    """Journal du suivi des profs : ouvre et ferme les seances, note le nombre d'eleves."""
+    try:
+        from django.utils import timezone
+        from .models import Classroom, ClassSession
+        c = Classroom.objects.filter(code=room).first()
+        if c is None:
+            return
+        now = timezone.now()
+        p = PRESENCE.setdefault(room, {"teacher": 0, "students": {}})
+        is_teacher = user.is_staff and (c.teacher_id == user.id or (c.teacher_id is None and not user.is_superuser))
+        if is_teacher:
+            p["teacher"] = max(0, p["teacher"] + (1 if joined else -1))
+        elif not user.is_staff:
+            n = p["students"].get(user.username, 0) + (1 if joined else -1)
+            if n > 0:
+                p["students"][user.username] = n
+            else:
+                p["students"].pop(user.username, None)
+        else:
+            return   # superuser ou autre prof de passage : on ne compte pas
+        s = ClassSession.objects.filter(classroom=c, ended_at__isnull=True).order_by("-started_at").first()
+        if is_teacher and joined and p["teacher"] == 1 and s is not None:
+            s.ended_at = s.last_seen   # seance restee ouverte (redemarrage du serveur)
+            s.save(update_fields=["ended_at"])
+            s = None
+        if p["teacher"] > 0:
+            if s is None:
+                s = ClassSession(classroom=c, code=c.code, started_at=now,
+                                 teacher=(c.teacher if c.teacher_id else (user if is_teacher else None)))
+            s.max_students = max(s.max_students, len(p["students"]))
+            s.last_seen = now
+            s.save()
+        elif s is not None:
+            s.ended_at = now
+            s.last_seen = now
+            s.save(update_fields=["ended_at", "last_seen"])
+    except Exception as e:   # le journal ne doit jamais empecher un cours
+        print("journal des cours :", e)
+
+
+log_presence = database_sync_to_async(_log_presence)
 
 
 SQUARE = re.compile(r"^[a-h][1-8]$")
@@ -120,6 +167,8 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
         self.board = BOARDS.setdefault(self.room, chess.Board())
         await self.channel_layer.group_add(self.group, self.channel_name)
         await self.accept()
+        await log_presence(self.room, user, True)
+        self._logged = True
         await self.send_json(snapshot(self.board))
         await self.send_json(workshop_snapshot(self.room))
         await self.send_json(ACCESS.get(self.room, {"type": "access", "free": False}))
@@ -127,6 +176,8 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json(NAVS[self.room])
 
     async def disconnect(self, code):
+        if getattr(self, "_logged", False):
+            await log_presence(self.room, self.scope["user"], False)
         if hasattr(self, "group"):
             await self.channel_layer.group_discard(self.group, self.channel_name)
 
