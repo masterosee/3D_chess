@@ -81,6 +81,7 @@
     </div>
 
     <h2>Professeurs</h2>
+    {% if me.is_superuser %}<p style="margin:0 0 10px"><a class="btn" href="/suivi-profs/">Suivi des profs (activit&eacute; et paiements)</a></p>{% endif %}
     {% for t in teachers %}
       <div class="row">
         <span class="name" style="color:var(--text)">{{ t.username }}{% if t == me %} (toi){% endif %}{% if t.is_superuser %} · administrateur{% endif %}</span>
