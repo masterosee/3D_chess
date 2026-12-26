@@ -41,69 +41,234 @@
   .errors { margin: 0 0 12px; padding: 10px 14px; font-size: 14px; color: #ffd5d5; background: rgba(220,50,50,.25);
     border: 1px solid rgba(255,120,120,.5); border-radius: 10px; }
   .empty { padding: 12px; border-radius: 12px; background: rgba(5,20,50,.35); color: var(--muted); margin-bottom: 8px; font-size: 14px; }
+  .langs { position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 12px; }
+  .flag { --c: #3b82ff; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid var(--c); background: #000;
+    cursor: pointer; overflow: hidden; opacity: .55; box-shadow: 0 0 4px var(--c); transition: opacity .2s, transform .2s; }
+  .flag img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .flag[data-lang="en"] { --c: #ff375f; } .flag[data-lang="es"] { --c: #ffd60a; }
+  .flag[aria-pressed="true"] { opacity: 1; transform: scale(1.12); box-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 32px var(--c); }
+  @media (max-width: 420px) { .langs { gap: 8px; } .flag { width: 34px; height: 34px; } }
 </style>
 </head>
 <body>
+  <div class="langs" role="group" aria-label="Langue" data-i18n-aria="lang_group">
+    <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Fran&#231;ais"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40"></button>
+    <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40"></button>
+    <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Espa&#241;ol"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40"></button>
+  </div>
   <main class="card">
-    <h1>Mes cours</h1>
-    <p class="intro">Donne le <b>code</b> à tes élèves : ils le tapent pour entrer dans ton cours.</p>
+    <h1 data-i18n="h1">Mes cours</h1>
+    <p class="intro" data-i18n-html="intro">Donne le <b>code</b> &#224; tes &#233;l&#232;ves : ils le tapent pour entrer dans ton cours.</p>
     {% if error %}<div class="errors">{{ error }}</div>{% endif %}
     {% for c in classrooms %}
       <div class="row{% if not c.active %} off{% endif %}">
         <span class="code">{{ c.code }}</span>
-        <span class="name">{{ c.name|default:"" }}{% if not c.active %} · fermé{% endif %}</span>
-        <a class="btn" href="/board/{{ c.code }}/">Entrer</a>
-        <form class="inline" method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn alt" type="submit">{% if c.active %}Fermer{% else %}Rouvrir{% endif %}</button></form>
+        <span class="name">{{ c.name|default:"" }}{% if not c.active %}<span data-i18n="closed"> &#183; ferm&#233;</span>{% endif %}</span>
+        <a class="btn" href="/board/{{ c.code }}/" data-i18n="enter">Entrer</a>
+        <form class="inline" method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn alt" type="submit" data-i18n="{% if c.active %}close{% else %}reopen{% endif %}">{% if c.active %}Fermer{% else %}Rouvrir{% endif %}</button></form>
         <details>
-          <summary class="btn">Modifier</summary>
+          <summary class="btn" data-i18n="edit">Modifier</summary>
           <form method="post">{% csrf_token %}<input type="hidden" name="action" value="rename"><input type="hidden" name="id" value="{{ c.id }}">
             <input class="c" type="text" name="code" value="{{ c.code }}" maxlength="40" required>
-            <input type="text" name="name" value="{{ c.name }}" maxlength="100" placeholder="Nom du cours">
-            <button class="btn" type="submit">Enregistrer</button>
+            <input type="text" name="name" value="{{ c.name }}" maxlength="100" placeholder="Nom du cours" data-i18n-ph="ph_name">
+            <button class="btn" type="submit" data-i18n="save">Enregistrer</button>
           </form>
-          <p class="hint">Si tu changes le code, les élèves doivent taper le nouveau code.</p>
+          <p class="hint" data-i18n="hint_code_change">Si tu changes le code, les &#233;l&#232;ves doivent taper le nouveau code.</p>
         </details>
-        <form class="inline" method="post" onsubmit="return confirm('Supprimer le cours {{ c.code|escapejs }} ?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn del" type="submit">Supprimer</button></form>
+        <form class="inline" method="post" onsubmit="return confirm(tr('confirm_del').replace('{c}', '{{ c.code|escapejs }}'));">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn del" type="submit" data-i18n="delete">Supprimer</button></form>
       </div>
     {% empty %}
-      <div class="empty">Tu n’as pas encore de cours. Ajoute-en un ci-dessous.</div>
+      <div class="empty" data-i18n="empty">Tu n&#8217;as pas encore de cours. Ajoute-en un ci-dessous.</div>
     {% endfor %}
     <div class="box">
-      <b>Ajouter un cours</b>
+      <b data-i18n="add_class">Ajouter un cours</b>
       <form method="post" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="action" value="add">
         <div class="f">
-          <input class="c" type="text" name="code" maxlength="40" placeholder="CODE (ex. MATH6)" autocomplete="off" required>
-          <input type="text" name="name" maxlength="100" placeholder="Nom du cours (facultatif)">
-          <button class="btn" type="submit">Ajouter</button>
+          <input class="c" type="text" name="code" maxlength="40" placeholder="CODE (ex. MATH6)" data-i18n-ph="ph_code" autocomplete="off" required>
+          <input type="text" name="name" maxlength="100" placeholder="Nom du cours (facultatif)" data-i18n-ph="ph_name_opt">
+          <button class="btn" type="submit" data-i18n="add">Ajouter</button>
         </div>
-        <p class="hint">Le code : lettres, chiffres, - ou _ (sans espace).</p>
+        <p class="hint" data-i18n="hint_code_rule">Le code : lettres, chiffres, - ou _ (sans espace).</p>
       </form>
     </div>
 
-    <h2>Professeurs</h2>
-    {% if me.is_superuser %}<p style="margin:0 0 10px"><a class="btn" href="/suivi-profs/">Suivi des profs (activit&eacute; et paiements)</a></p>{% endif %}
+    <h2 data-i18n="teachers">Professeurs</h2>
+    {% if me.is_superuser %}<p style="margin:0 0 10px"><a class="btn" href="/suivi-profs/" data-i18n="follow">Suivi des profs (activit&eacute; et paiements)</a></p>{% endif %}
     {% for t in teachers %}
       <div class="row">
-        <span class="name" style="color:var(--text)">{{ t.username }}{% if t == me %} (toi){% endif %}{% if t.is_superuser %} · administrateur{% endif %}</span>
+        <span class="name" style="color:var(--text)">{{ t.username }}{% if t == me %}<span data-i18n="you"> (toi)</span>{% endif %}{% if t.is_superuser %}<span data-i18n="admin_tag"> &#183; administrateur</span>{% endif %}</span>
         {% if me.is_superuser and t != me and not t.is_superuser %}
-        <form class="inline" method="post" onsubmit="return confirm('Retirer les droits de professeur à {{ t.username|escapejs }} ?');">{% csrf_token %}<input type="hidden" name="action" value="demote"><input type="hidden" name="id" value="{{ t.id }}"><button class="btn del" type="submit">Retirer</button></form>
+        <form class="inline" method="post" onsubmit="return confirm(tr('confirm_demote').replace('{u}', '{{ t.username|escapejs }}'));">{% csrf_token %}<input type="hidden" name="action" value="demote"><input type="hidden" name="id" value="{{ t.id }}"><button class="btn del" type="submit" data-i18n="remove">Retirer</button></form>
         {% endif %}
       </div>
     {% endfor %}
 {% if me.is_superuser %}
     <div class="box">
-      <b>Ajouter un professeur</b>
+      <b data-i18n="add_teacher">Ajouter un professeur</b>
       <form method="post" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="action" value="promote">
         <div class="f">
-          <input type="text" name="username" placeholder="Nom d’utilisateur de son compte" autocomplete="off" required>
-          <button class="btn" type="submit">Ajouter</button>
+          <input type="text" name="username" placeholder="Nom d&#8217;utilisateur de son compte" data-i18n-ph="ph_username" autocomplete="off" required>
+          <button class="btn" type="submit" data-i18n="add">Ajouter</button>
         </div>
-        <p class="hint">Ton collègue crée d’abord son compte (page « Créer un compte »), puis tu tapes ici son nom d’utilisateur. Il aura ses propres cours.</p>
+        <p class="hint" data-i18n="hint_teacher">Ton coll&#232;gue cr&#233;e d&#8217;abord son compte (page &#171; Cr&#233;er un compte &#187;), puis tu tapes ici son nom d&#8217;utilisateur. Il aura ses propres cours.</p>
       </form>
     </div>
     {% else %}
-    <p class="hint">Seul l’administrateur du site peut ajouter ou retirer des professeurs.</p>
+    <p class="hint" data-i18n="hint_admin_only">Seul l&#8217;administrateur du site peut ajouter ou retirer des professeurs.</p>
     {% endif %}
   </main>
+<script>
+(function () {
+  "use strict";
+  var T = {
+  "fr": {
+    "title": "Mes cours",
+    "lang_group": "Langue",
+    "h1": "Mes cours",
+    "intro": "Donne le <b>code</b> \u00e0 tes \u00e9l\u00e8ves : ils le tapent pour entrer dans ton cours.",
+    "closed": " \u00b7 ferm\u00e9",
+    "enter": "Entrer",
+    "close": "Fermer",
+    "reopen": "Rouvrir",
+    "edit": "Modifier",
+    "ph_name": "Nom du cours",
+    "save": "Enregistrer",
+    "hint_code_change": "Si tu changes le code, les \u00e9l\u00e8ves doivent taper le nouveau code.",
+    "delete": "Supprimer",
+    "confirm_del": "Supprimer le cours {c} ?",
+    "empty": "Tu n\u2019as pas encore de cours. Ajoute-en un ci-dessous.",
+    "add_class": "Ajouter un cours",
+    "ph_code": "CODE (ex. MATH6)",
+    "ph_name_opt": "Nom du cours (facultatif)",
+    "add": "Ajouter",
+    "hint_code_rule": "Le code : lettres, chiffres, - ou _ (sans espace).",
+    "teachers": "Professeurs",
+    "follow": "Suivi des profs (activit\u00e9 et paiements)",
+    "you": " (toi)",
+    "admin_tag": " \u00b7 administrateur",
+    "remove": "Retirer",
+    "confirm_demote": "Retirer les droits de professeur \u00e0 {u} ?",
+    "add_teacher": "Ajouter un professeur",
+    "ph_username": "Nom d\u2019utilisateur de son compte",
+    "hint_teacher": "Ton coll\u00e8gue cr\u00e9e d\u2019abord son compte (page \u00ab Cr\u00e9er un compte \u00bb), puis tu tapes ici son nom d\u2019utilisateur. Il aura ses propres cours.",
+    "hint_admin_only": "Seul l\u2019administrateur du site peut ajouter ou retirer des professeurs.",
+    "err_unpaid": "Ce cours n'est pas encore activ\u00e9 : paiement en attente.",
+    "err_exists": "Ce code existe d\u00e9j\u00e0 (majuscules ou minuscules, c'est le m\u00eame).",
+    "err_chars": "Lettres, chiffres, - et _ seulement (sans espace).",
+    "err_required": "Ce champ est obligatoire.",
+    "err_long": "Le texte est trop long.",
+    "err_nouser": "Aucun compte avec ce nom. Ton coll\u00e8gue doit d'abord cr\u00e9er son compte sur la page \u00ab Cr\u00e9er un compte \u00bb."
+  },
+  "en": {
+    "title": "My classes",
+    "lang_group": "Language",
+    "h1": "My classes",
+    "intro": "Give the <b>code</b> to your students: they type it to enter your class.",
+    "closed": " \u00b7 closed",
+    "enter": "Enter",
+    "close": "Close",
+    "reopen": "Reopen",
+    "edit": "Edit",
+    "ph_name": "Class name",
+    "save": "Save",
+    "hint_code_change": "If you change the code, students must type the new code.",
+    "delete": "Delete",
+    "confirm_del": "Delete the class {c}?",
+    "empty": "You don\u2019t have any classes yet. Add one below.",
+    "add_class": "Add a class",
+    "ph_code": "CODE (e.g. MATH6)",
+    "ph_name_opt": "Class name (optional)",
+    "add": "Add",
+    "hint_code_rule": "The code: letters, digits, - or _ (no spaces).",
+    "teachers": "Teachers",
+    "follow": "Teacher tracking (activity and payments)",
+    "you": " (you)",
+    "admin_tag": " \u00b7 administrator",
+    "remove": "Remove",
+    "confirm_demote": "Remove teacher rights from {u}?",
+    "add_teacher": "Add a teacher",
+    "ph_username": "Username of their account",
+    "hint_teacher": "Your colleague first creates an account (the \u201cCreate an account\u201d page), then you type their username here. They will have their own classes.",
+    "hint_admin_only": "Only the site administrator can add or remove teachers.",
+    "err_unpaid": "This class is not activated yet: payment pending.",
+    "err_exists": "This code already exists (upper or lower case is the same).",
+    "err_chars": "Letters, digits, - and _ only (no spaces).",
+    "err_required": "This field is required.",
+    "err_long": "The text is too long.",
+    "err_nouser": "No account with this name. Your colleague must first create an account on the \u201cCreate an account\u201d page."
+  },
+  "es": {
+    "title": "Mis clases",
+    "lang_group": "Idioma",
+    "h1": "Mis clases",
+    "intro": "Da el <b>c\u00f3digo</b> a tus alumnos: lo escriben para entrar en tu clase.",
+    "closed": " \u00b7 cerrada",
+    "enter": "Entrar",
+    "close": "Cerrar",
+    "reopen": "Reabrir",
+    "edit": "Editar",
+    "ph_name": "Nombre de la clase",
+    "save": "Guardar",
+    "hint_code_change": "Si cambias el c\u00f3digo, los alumnos deben escribir el nuevo c\u00f3digo.",
+    "delete": "Eliminar",
+    "confirm_del": "\u00bfEliminar la clase {c}?",
+    "empty": "Todav\u00eda no tienes clases. A\u00f1ade una abajo.",
+    "add_class": "A\u00f1adir una clase",
+    "ph_code": "C\u00d3DIGO (p. ej. MATH6)",
+    "ph_name_opt": "Nombre de la clase (opcional)",
+    "add": "A\u00f1adir",
+    "hint_code_rule": "El c\u00f3digo: letras, n\u00fameros, - o _ (sin espacios).",
+    "teachers": "Profesores",
+    "follow": "Seguimiento de profesores (actividad y pagos)",
+    "you": " (t\u00fa)",
+    "admin_tag": " \u00b7 administrador",
+    "remove": "Quitar",
+    "confirm_demote": "\u00bfQuitar los derechos de profesor a {u}?",
+    "add_teacher": "A\u00f1adir un profesor",
+    "ph_username": "Nombre de usuario de su cuenta",
+    "hint_teacher": "Tu colega crea primero su cuenta (p\u00e1gina \u00abCrear una cuenta\u00bb) y luego escribes aqu\u00ed su nombre de usuario. Tendr\u00e1 sus propias clases.",
+    "hint_admin_only": "Solo el administrador del sitio puede a\u00f1adir o quitar profesores.",
+    "err_unpaid": "Esta clase a\u00fan no est\u00e1 activada: pago pendiente.",
+    "err_exists": "Este c\u00f3digo ya existe (may\u00fasculas o min\u00fasculas es lo mismo).",
+    "err_chars": "Solo letras, n\u00fameros, - y _ (sin espacios).",
+    "err_required": "Este campo es obligatorio.",
+    "err_long": "El texto es demasiado largo.",
+    "err_nouser": "No hay ninguna cuenta con ese nombre. Tu colega debe crear primero su cuenta en la p\u00e1gina \u00abCrear una cuenta\u00bb."
+  }
+};
+  /* Messages du serveur (francais ou anglais) -> cle de traduction */
+  var ERR_RULES = [
+    [/paiement en attente|payment pending/i, "err_unpaid"],
+    [/existe d[e\u00e9]j[a\u00e0]|already exists/i, "err_exists"],
+    [/Lettres, chiffres|Letters, digits/i, "err_chars"],
+    [/Aucun compte avec ce nom|No account with/i, "err_nouser"],
+    [/ce champ|this field|obligatoire|blank|required/i, "err_required"],
+    [/at most|au plus|trop long/i, "err_long"]
+  ];
+  var LANG = "fr";
+  try { var s = localStorage.getItem("chess_lang"); if (s && T[s]) LANG = s; } catch (e) {}
+  window.tr = function (k) { return (T[LANG] && T[LANG][k]) || T.fr[k] || ""; };
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function apply(l) {
+    LANG = l;
+    try { localStorage.setItem("chess_lang", l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.title = tr("title");
+    all("[data-i18n]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-i18n")); });
+    all("[data-i18n-html]").forEach(function (el) { el.innerHTML = tr(el.getAttribute("data-i18n-html")); });
+    all("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", tr(el.getAttribute("data-i18n-ph"))); });
+    all("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-i18n-aria"))); });
+    all(".errors").forEach(function (el) {
+      if (!el.hasAttribute("data-orig")) el.setAttribute("data-orig", el.textContent.trim());
+      var orig = el.getAttribute("data-orig"), out = [];
+      ERR_RULES.forEach(function (r) { if (r[0].test(orig)) out.push(tr(r[1])); });
+      el.textContent = out.length ? out.join(" ") : orig;
+    });
+    all(".flag").forEach(function (f) { f.setAttribute("aria-pressed", String(f.getAttribute("data-lang") === l)); });
+  }
+  all(".flag").forEach(function (f) { f.addEventListener("click", function () { apply(f.getAttribute("data-lang")); }); });
+  apply(LANG);
+})();
+</script>
 </body>
 </html>

@@ -189,17 +189,17 @@ def teacher_stats(request):
 
     def pay_label(c):
         if c.paid_until is None:
-            return "jamais pay\u00e9", "bad"
+            return "never", "", "bad"
         if c.paid_until < today:
-            return "expir\u00e9 le " + c.paid_until.strftime("%d/%m/%Y"), "bad"
-        return "pay\u00e9 jusqu'au " + c.paid_until.strftime("%d/%m/%Y"), "ok"
+            return "expired", c.paid_until.strftime("%d/%m/%Y"), "bad"
+        return "paid", c.paid_until.strftime("%d/%m/%Y"), "ok"
 
     rows = []
     for u in User.objects.filter(is_staff=True, is_superuser=False).order_by("username"):
         classes = []
         for c in Classroom.objects.filter(teacher=u).order_by("code"):
-            label, css = pay_label(c)
-            classes.append({"c": c, "label": label, "css": css})
+            code, date, css = pay_label(c)
+            classes.append({"c": c, "code": code, "date": date, "css": css})
         taught = ClassSession.objects.filter(teacher=u, max_students__gte=1)
         last = taught.order_by("-started_at").first()
         recent = list(taught.filter(started_at__gte=now - timedelta(days=30)))

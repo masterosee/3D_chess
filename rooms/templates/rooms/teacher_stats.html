@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -15,30 +15,180 @@
  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #334155;font-size:14px}
  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#7f1d1d;margin-left:6px}
  a{color:#38bdf8}
+ .langs{position:fixed;top:14px;right:14px;z-index:10;display:flex;gap:12px}
+ .flag{--c:#3b82ff;width:40px;height:40px;padding:0;border-radius:50%;border:2px solid var(--c);background:#000;cursor:pointer;overflow:hidden;opacity:.55;box-shadow:0 0 4px var(--c);transition:opacity .2s,transform .2s}
+ .flag img{display:block;width:100%;height:100%;object-fit:cover}
+ .flag[data-lang="en"]{--c:#ff375f}.flag[data-lang="es"]{--c:#ffd60a}
+ .flag[aria-pressed="true"]{opacity:1;transform:scale(1.12);box-shadow:0 0 6px var(--c),0 0 16px var(--c),0 0 32px var(--c)}
+ @media (max-width:520px){.langs{gap:8px}.flag{width:34px;height:34px}}
 </style>
 </head>
 <body>
-<h1>Suivi des profs</h1>
+<div class="langs" role="group" aria-label="Langue" data-i18n-aria="lang_group">
+ <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Fran&#231;ais"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40"></button>
+ <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40"></button>
+ <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Espa&#241;ol"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40"></button>
+</div>
+<h1 data-i18n="title">Suivi des profs</h1>
 <div class="sub">
- Paiement obligatoire : <b>{% if require_payment %}ACTIV&Eacute;{% else %}d&eacute;sactiv&eacute; (les cours fonctionnent sans paiement){% endif %}</b><br>
- Alerte apr&egrave;s {{ alert_days }} jours sans cours avec &eacute;l&egrave;ves (change avec <i>?alerte=7</i>).
- Le journal commence le jour de la mise &agrave; jour : avant, aucune donn&eacute;e.<br>
- <a href="/cours/">Mes cours</a> &middot; <a href="/admin/rooms/classroom/">Modifier les paiements</a> &middot; <a href="/admin/rooms/classsession/">Journal d&eacute;taill&eacute;</a>
+ <span data-i18n="pay_label">Paiement obligatoire :</span> <b>{% if require_payment %}<span data-i18n="pay_on">ACTIV&#201;</span>{% else %}<span data-i18n="pay_off">d&#233;sactiv&#233; (les cours fonctionnent sans paiement)</span>{% endif %}</b><br>
+ <span data-i18n="alert_a">Alerte apr&#232;s</span> {{ alert_days }} <span data-i18n="alert_b">jours sans cours avec &#233;l&#232;ves</span> <span data-i18n="alert_c">(change avec</span> <i>?alerte=7</i>).
+ <span data-i18n="journal_note">Le journal commence le jour de la mise &#224; jour : avant, aucune donn&#233;e.</span><br>
+ <a href="/cours/" data-i18n="link_mycourses">Mes cours</a> &middot; <a href="/admin/rooms/classroom/" data-i18n="link_payments">Modifier les paiements</a> &middot; <a href="/admin/rooms/classsession/" data-i18n="link_journal">Journal d&#233;taill&#233;</a>
 </div>
 {% for r in rows %}
 <div class="box {% if r.inactive %}alert{% endif %}">
  <b>{{ r.user.username }}</b>
- {% if r.inactive %}<span class="pill">{% if r.days is None %}n'a jamais donn&eacute; cours{% else %}inactif depuis {{ r.days }} jours{% endif %}</span>{% endif %}
- <div class="mute">Derni&egrave;re connexion : {{ r.user.last_login|date:"d/m/Y H:i"|default:"jamais" }} &middot;
- Dernier cours avec &eacute;l&egrave;ves : {% if r.last %}{{ r.last.started_at|date:"d/m/Y H:i" }} ({{ r.last.code }}, {{ r.last.max_students }} &eacute;l&egrave;ve(s)){% else %}aucun{% endif %}</div>
- <div>Cours donn&eacute;s : <b>{{ r.n7 }}</b> ces 7 jours &middot; <b>{{ r.n30 }}</b> ces 30 jours &middot; <b>{{ r.hours30 }}</b> h ces 30 jours &middot; maximum <b>{{ r.max_students }}</b> &eacute;l&egrave;ves en m&ecirc;me temps</div>
+ {% if r.inactive %}<span class="pill">{% if r.days is None %}<span data-i18n="never_taught">n'a jamais donn&#233; cours</span>{% else %}<span data-i18n="inactive_for">inactif depuis</span> {{ r.days }} <span data-i18n="days_word">jours</span>{% endif %}</span>{% endif %}
+ <div class="mute"><span data-i18n="last_login">Derni&#232;re connexion :</span> {% if r.user.last_login %}{{ r.user.last_login|date:"d/m/Y H:i" }}{% else %}<span data-i18n="never">jamais</span>{% endif %} &middot;
+ <span data-i18n="last_class">Dernier cours avec &#233;l&#232;ves :</span> {% if r.last %}{{ r.last.started_at|date:"d/m/Y H:i" }} ({{ r.last.code }}, {{ r.last.max_students }} <span data-i18n="students">&#233;l&#232;ve(s)</span>){% else %}<span data-i18n="none">aucun</span>{% endif %}</div>
+ <div><span data-i18n="given">Cours donn&#233;s :</span> <b>{{ r.n7 }}</b> <span data-i18n="last7">ces 7 jours</span> &middot; <b>{{ r.n30 }}</b> <span data-i18n="last30">ces 30 jours</span> &middot; <b>{{ r.hours30 }}</b> <span data-i18n="hours30">h ces 30 jours</span> &middot; <span data-i18n="maximum">maximum</span> <b>{{ r.max_students }}</b> <span data-i18n="same_time">&#233;l&#232;ves en m&#234;me temps</span></div>
  <table>
-  <tr><th>Cours</th><th>Nom</th><th>Ouvert</th><th>Paiement</th></tr>
+  <tr><th data-i18n="th_class">Cours</th><th data-i18n="th_name">Nom</th><th data-i18n="th_open">Ouvert</th><th data-i18n="th_pay">Paiement</th></tr>
   {% for k in r.classes %}
-  <tr><td>{{ k.c.code }}</td><td>{{ k.c.name }}</td><td>{% if k.c.active %}oui{% else %}ferm&eacute;{% endif %}</td><td class="{{ k.css }}">{{ k.label }}</td></tr>
-  {% empty %}<tr><td colspan="4" class="mute">Aucun cours cr&eacute;&eacute;.</td></tr>{% endfor %}
+  <tr><td>{{ k.c.code }}</td><td>{{ k.c.name }}</td><td>{% if k.c.active %}<span data-i18n="yes">oui</span>{% else %}<span data-i18n="closed">ferm&#233;</span>{% endif %}</td><td class="{{ k.css }}">{% if k.code == "never" %}<span data-i18n="pay_never">jamais pay&#233;</span>{% elif k.code == "expired" %}<span data-i18n="pay_expired">expir&#233; le</span> {{ k.date }}{% else %}<span data-i18n="pay_paid">pay&#233; jusqu'au</span> {{ k.date }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="mute" data-i18n="no_classes">Aucun cours cr&#233;&#233;.</td></tr>{% endfor %}
  </table>
 </div>
-{% empty %}<div class="box">Aucun prof pour l'instant.</div>{% endfor %}
+{% empty %}<div class="box" data-i18n="no_teachers">Aucun prof pour l'instant.</div>{% endfor %}
+<script>
+(function () {
+  "use strict";
+  var T = {
+  "fr": {
+    "title": "Suivi des profs",
+    "lang_group": "Langue",
+    "pay_label": "Paiement obligatoire :",
+    "pay_on": "ACTIV\u00c9",
+    "pay_off": "d\u00e9sactiv\u00e9 (les cours fonctionnent sans paiement)",
+    "alert_a": "Alerte apr\u00e8s",
+    "alert_b": "jours sans cours avec \u00e9l\u00e8ves",
+    "alert_c": "(change avec",
+    "journal_note": "Le journal commence le jour de la mise \u00e0 jour : avant, aucune donn\u00e9e.",
+    "link_mycourses": "Mes cours",
+    "link_payments": "Modifier les paiements",
+    "link_journal": "Journal d\u00e9taill\u00e9",
+    "never_taught": "n'a jamais donn\u00e9 cours",
+    "inactive_for": "inactif depuis",
+    "days_word": "jours",
+    "last_login": "Derni\u00e8re connexion :",
+    "never": "jamais",
+    "last_class": "Dernier cours avec \u00e9l\u00e8ves :",
+    "none": "aucun",
+    "students": "\u00e9l\u00e8ve(s)",
+    "given": "Cours donn\u00e9s :",
+    "last7": "ces 7 jours",
+    "last30": "ces 30 jours",
+    "hours30": "h ces 30 jours",
+    "maximum": "maximum",
+    "same_time": "\u00e9l\u00e8ves en m\u00eame temps",
+    "th_class": "Cours",
+    "th_name": "Nom",
+    "th_open": "Ouvert",
+    "th_pay": "Paiement",
+    "yes": "oui",
+    "closed": "ferm\u00e9",
+    "pay_never": "jamais pay\u00e9",
+    "pay_expired": "expir\u00e9 le",
+    "pay_paid": "pay\u00e9 jusqu'au",
+    "no_classes": "Aucun cours cr\u00e9\u00e9.",
+    "no_teachers": "Aucun prof pour l'instant."
+  },
+  "en": {
+    "title": "Teacher tracking",
+    "lang_group": "Language",
+    "pay_label": "Payment required:",
+    "pay_on": "ON",
+    "pay_off": "off (classes work without payment)",
+    "alert_a": "Alert after",
+    "alert_b": "days without a class with students",
+    "alert_c": "(change with",
+    "journal_note": "The log starts on the day of the update: no data before that.",
+    "link_mycourses": "My classes",
+    "link_payments": "Edit payments",
+    "link_journal": "Detailed log",
+    "never_taught": "has never taught a class",
+    "inactive_for": "inactive for",
+    "days_word": "days",
+    "last_login": "Last login:",
+    "never": "never",
+    "last_class": "Last class with students:",
+    "none": "none",
+    "students": "student(s)",
+    "given": "Classes given:",
+    "last7": "in the last 7 days",
+    "last30": "in the last 30 days",
+    "hours30": "h in the last 30 days",
+    "maximum": "maximum",
+    "same_time": "students at the same time",
+    "th_class": "Class",
+    "th_name": "Name",
+    "th_open": "Open",
+    "th_pay": "Payment",
+    "yes": "yes",
+    "closed": "closed",
+    "pay_never": "never paid",
+    "pay_expired": "expired on",
+    "pay_paid": "paid until",
+    "no_classes": "No classes created.",
+    "no_teachers": "No teachers yet."
+  },
+  "es": {
+    "title": "Seguimiento de profesores",
+    "lang_group": "Idioma",
+    "pay_label": "Pago obligatorio:",
+    "pay_on": "ACTIVADO",
+    "pay_off": "desactivado (las clases funcionan sin pago)",
+    "alert_a": "Alerta tras",
+    "alert_b": "d\u00edas sin clase con alumnos",
+    "alert_c": "(cambia con",
+    "journal_note": "El registro empieza el d\u00eda de la actualizaci\u00f3n: antes no hay datos.",
+    "link_mycourses": "Mis clases",
+    "link_payments": "Editar los pagos",
+    "link_journal": "Registro detallado",
+    "never_taught": "nunca ha dado clase",
+    "inactive_for": "inactivo desde hace",
+    "days_word": "d\u00edas",
+    "last_login": "\u00daltima conexi\u00f3n:",
+    "never": "nunca",
+    "last_class": "\u00daltima clase con alumnos:",
+    "none": "ninguna",
+    "students": "alumno(s)",
+    "given": "Clases dadas:",
+    "last7": "en los \u00faltimos 7 d\u00edas",
+    "last30": "en los \u00faltimos 30 d\u00edas",
+    "hours30": "h en los \u00faltimos 30 d\u00edas",
+    "maximum": "m\u00e1ximo",
+    "same_time": "alumnos a la vez",
+    "th_class": "Clase",
+    "th_name": "Nombre",
+    "th_open": "Abierta",
+    "th_pay": "Pago",
+    "yes": "s\u00ed",
+    "closed": "cerrada",
+    "pay_never": "nunca pagada",
+    "pay_expired": "expir\u00f3 el",
+    "pay_paid": "pagada hasta el",
+    "no_classes": "Ninguna clase creada.",
+    "no_teachers": "A\u00fan no hay profesores."
+  }
+};
+  var LANG = "fr";
+  try { var s = localStorage.getItem("chess_lang"); if (s && T[s]) LANG = s; } catch (e) {}
+  function tr(k) { return (T[LANG] && T[LANG][k]) || T.fr[k] || ""; }
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function apply(l) {
+    LANG = l;
+    try { localStorage.setItem("chess_lang", l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.title = tr("title");
+    all("[data-i18n]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-i18n")); });
+    all("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-i18n-aria"))); });
+    all(".flag").forEach(function (f) { f.setAttribute("aria-pressed", String(f.getAttribute("data-lang") === l)); });
+  }
+  all(".flag").forEach(function (f) { f.addEventListener("click", function () { apply(f.getAttribute("data-lang")); }); });
+  apply(LANG);
+})();
+</script>
 </body>
 </html>
