@@ -2194,26 +2194,36 @@
   }
   applyAccess();
 
-  /* ---------- Code du cours + lien Mes cours (visibles par le prof) ---------- */
+  /* ---------- Code du cours + lien Mes cours (visibles par le prof), FR / EN / ES ---------- */
+  var CODE_T = {
+    fr: { code: "Code : ", unreg: " (non enregistr\u00e9 : cr\u00e9e-le dans Mes cours)", copy: "Clique pour copier le code", open: "Ouvre Mes cours", copied: " \u2713 copi\u00e9", courses: "Mes cours" },
+    en: { code: "Code: ", unreg: " (not registered: create it in My classes)", copy: "Click to copy the code", open: "Open My classes", copied: " \u2713 copied", courses: "My classes" },
+    es: { code: "C\u00f3digo: ", unreg: " (no registrado: cr\u00e9alo en Mis clases)", copy: "Haz clic para copiar el c\u00f3digo", open: "Abre Mis clases", copied: " \u2713 copiado", courses: "Mis clases" }
+  };
+  var ct = function (k) { return (CODE_T[LANG] || CODE_T.fr)[k]; };
+  var relabelCode = function () {};
   if (isTeacher) {
     var codeBadge = document.createElement("a");
     codeBadge.className = "check follow-box";
     codeBadge.style.cursor = "pointer";
     codeBadge.href = "/cours/";
-    var badgeBase = ROOM_REGISTERED ? ("Code : " + ROOM) : ("Code : " + ROOM + " (non enregistr\u00e9 : cr\u00e9e-le dans Mes cours)");
-    codeBadge.textContent = badgeBase;
-    codeBadge.title = ROOM_REGISTERED ? "Clique pour copier le code" : "Ouvre Mes cours";
+    var showingCopied = false;
+    var coursLink = document.createElement("a");
+    coursLink.className = "check follow-box";
+    coursLink.href = "/cours/";
+    relabelCode = function () {
+      codeBadge.textContent = ct("code") + ROOM + (showingCopied ? ct("copied") : (ROOM_REGISTERED ? "" : ct("unreg")));
+      codeBadge.title = ROOM_REGISTERED ? ct("copy") : ct("open");
+      coursLink.textContent = ct("courses");
+    };
+    relabelCode();
     codeBadge.addEventListener("click", function (ev) {
       if (!ROOM_REGISTERED) return;
       ev.preventDefault();
       try { navigator.clipboard.writeText(ROOM); } catch (e) {}
-      codeBadge.textContent = "Code : " + ROOM + " \u2713 copi\u00e9";
-      setTimeout(function () { codeBadge.textContent = badgeBase; }, 1600);
+      showingCopied = true; relabelCode();
+      setTimeout(function () { showingCopied = false; relabelCode(); }, 1600);
     });
-    var coursLink = document.createElement("a");
-    coursLink.className = "check follow-box";
-    coursLink.href = "/cours/";
-    coursLink.textContent = "Mes cours";
     var codeBar = document.querySelector(".tabs");
     codeBar.parentNode.insertBefore(coursLink, codeBar.nextSibling);
     codeBar.parentNode.insertBefore(codeBadge, codeBar.nextSibling);
@@ -2348,6 +2358,7 @@ var lastSyncKey = "";
       f.setAttribute("aria-pressed", String(f.dataset.lang === l));
     });
     applyStatic();
+    relabelCode();
     if (!ready) return;
     relabelChips(); describeSquare(); showPieceInfo(); updateMovesTitle(); refreshMoves();
     updateSpinText(); updateHint(); updateStatusUI(); showErr(); buildDisplay(); wbLang(); syncSideButtons(); vLang();
