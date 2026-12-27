@@ -1747,7 +1747,7 @@
   })();
 
   /* ---------- Visio (LiveKit) : chargée seulement quand on clique « Rejoindre » ---------- */
-  var LK_SRC = "https://cdn.jsdelivr.net/npm/livekit-client@2.24.0/dist/livekit-client.umd.js";
+  var LK_SRC = "{% static 'rooms/livekit-client.umd.js' %}";
   var vroom = null, vstate = "off", vstatus = null, vlite = false;
   function vEl(id) { return document.getElementById(id); }
   function vStatus(key) { vstatus = key; vEl("visio-status").textContent = key ? tr(key) : ""; }
