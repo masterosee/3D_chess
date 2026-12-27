@@ -280,5 +280,76 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="{% static 'rooms/GLTFLoader.js' %}"></script>
 <script src="{% static 'rooms/soucoupe.js' %}"></script>
+<!-- Menus déroulants : langues et couleurs du plateau (les boutons d'origine sont conservés) -->
+<style>
+  .dd { position: relative; z-index: 60; font-family: "Segoe UI", system-ui, sans-serif; }
+  .dd.dd-fixed { position: fixed; top: 14px; right: 14px; }
+  @media (max-width: 640px) { .dd-fixed .dd-btn { min-width: 0; } .dd-fixed .dd-txt { display: none; } }
+  .dd-stage { position: absolute; top: 10px; left: 10px; }
+  .dd-btn { display: flex; align-items: center; gap: 10px; min-width: 190px; padding: 6px 14px 6px 6px; cursor: pointer;
+    color: #f2fbff; font: 600 14px/1.2 "Segoe UI", system-ui, sans-serif; border-radius: 999px; border: 1px solid rgba(255,255,255,.3);
+    background: linear-gradient(135deg, rgba(20,56,120,.92), rgba(6,20,48,.92));
+    box-shadow: 0 8px 22px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.25); transition: box-shadow .2s, transform .15s; }
+  .dd-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(0,0,0,.34), 0 0 0 3px rgba(31,232,106,.3); }
+  .dd-btn:focus-visible { outline: 3px solid #1fe86a; outline-offset: 2px; }
+  .dd-ico { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); }
+  .dd-txt { flex: 1; text-align: left; white-space: nowrap; }
+  .dd-arrow { width: 8px; height: 8px; border: solid #7dffb0; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px,-2px); transition: transform .25s; }
+  .dd.open .dd-arrow { transform: rotate(225deg) translate(-2px,-2px); }
+  .dd .dd-panel { position: absolute !important; top: calc(100% + 8px) !important; left: 0 !important; width: 210px; max-height: 300px; overflow-y: auto;
+    display: flex !important; flex-direction: column; flex-wrap: nowrap; gap: 4px !important; padding: 8px !important; border-radius: 18px !important;
+    background: linear-gradient(160deg, rgba(20,52,110,.97), rgba(5,16,40,.97)) !important; border: 1px solid rgba(255,255,255,.28) !important;
+    box-shadow: 0 18px 44px rgba(0,0,0,.45); opacity: 0; visibility: hidden; transform: translateY(-8px) scale(.97); transform-origin: top left;
+    transition: opacity .2s, transform .2s, visibility .2s; }
+  .dd.open .dd-panel { opacity: 1; visibility: visible; transform: none; }
+  .dd-right .dd-panel { left: auto !important; right: 0 !important; transform-origin: top right; }
+  /* Chaque choix : la pastille d'origine, son nom à droite, toute la ligne est cliquable */
+  .dd .dd-panel > button { position: relative; flex: none; width: 34px !important; height: 34px !important; min-height: 0; margin: 3px 0 3px 6px;
+    overflow: visible; opacity: 1; animation: none; transform: none !important; }
+  .dd .dd-panel > button img { border-radius: 50%; }
+  .dd .dd-panel > button::before { content: ""; position: absolute; top: -6px; bottom: -6px; left: -8px; width: 192px; border-radius: 12px; }
+  .dd .dd-panel > button:hover::before, .dd .dd-panel > button[aria-pressed="true"]::before { background: rgba(255,255,255,.12); }
+  .dd .dd-panel > button::after { content: attr(title); position: absolute; left: 44px; top: 50%; transform: translateY(-50%);
+    white-space: nowrap; color: #f2fbff; font: 600 14px "Segoe UI", system-ui, sans-serif; }
+  .dd .dd-panel > button[aria-pressed="true"]::after { color: #7dffb0; }
+  @media (prefers-reduced-motion: reduce) { .dd-panel, .dd-arrow { transition: none !important; } }
+</style>
+<script>
+(function () {
+  "use strict";
+  function menu(panel, classes) {
+    if (!panel) return;
+    var fixe = getComputedStyle(panel).position === "fixed";
+    var dd = document.createElement("div");
+    dd.className = "dd " + classes + (fixe ? " dd-fixed" : "");
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "dd-btn";
+    btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = '<span class="dd-ico"></span><span class="dd-txt"></span><span class="dd-arrow"></span>';
+    panel.parentNode.insertBefore(dd, panel);
+    dd.appendChild(btn); dd.appendChild(panel);
+    panel.classList.add("dd-panel");
+
+    var noms = { fr: "Français", en: "English", es: "Español" };
+    panel.querySelectorAll("button[data-lang]").forEach(function (b) { if (!b.title) b.title = noms[b.dataset.lang] || b.dataset.lang; });
+    function montrer() {
+      var choix = panel.querySelector('button[aria-pressed="true"]') || panel.querySelector("button");
+      if (!choix) return;
+      var img = choix.querySelector("img");
+      btn.firstChild.style.background = img ? 'url("' + img.src + '") center / cover' : choix.style.background;
+      btn.children[1].textContent = choix.title;
+    }
+    function ouvrir(o) { if (o) dd.classList.toggle("dd-right", dd.getBoundingClientRect().left + 210 > window.innerWidth); dd.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); }
+    btn.addEventListener("click", function () { ouvrir(!dd.classList.contains("open")); });
+    panel.addEventListener("click", function (e) { if (e.target.closest("button")) { ouvrir(false); setTimeout(montrer, 0); } });
+    document.addEventListener("pointerdown", function (e) { if (!dd.contains(e.target)) ouvrir(false); }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") ouvrir(false); });
+    new MutationObserver(montrer).observe(panel, { attributes: true, subtree: true, attributeFilter: ["aria-pressed", "title"] });
+    montrer();
+  }
+  menu(document.querySelector(".langs"), "");
+  menu(document.getElementById("theme-pick"), "dd-stage");
+})();
+</script>
 </body>
 </html>
