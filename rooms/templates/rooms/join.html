@@ -35,6 +35,8 @@
   .flag[data-lang="en"] { --c: #ff375f; } .flag[data-lang="es"] { --c: #ffd60a; }
   .flag[aria-pressed="true"] { opacity: 1; transform: scale(1.12); box-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 32px var(--c); }
   @media (max-width: 420px) { .card { padding: 26px 20px 22px; } .langs { gap: 8px; } .flag { width: 34px; height: 34px; } }
+  .flag[data-lang="it"] { --c: #2ecc71; }
+  .flag[data-lang="pt"] { --c: #ffdf00; }
 </style>
 </head>
 <body>
@@ -42,6 +44,8 @@
     <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Français"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40"></button>
     <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40"></button>
     <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Español"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40"></button>
+    <button class="flag" type="button" data-lang="it" aria-pressed="false" aria-label="Italiano" title="Italiano"><img src="{% static 'rooms/flag-it.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+    <button class="flag" type="button" data-lang="pt" aria-pressed="false" aria-label="Português (Brasil)" title="Português (Brasil)"><img src="{% static 'rooms/flag-pt.webp' %}" alt="" width="40" height="40" draggable="false"></button>
   </div>
   <main class="card">
     <h1 data-i18n="h1">Entre le code de ton cours</h1>
@@ -66,6 +70,8 @@
     es: { title: "Unirse a una clase", h1: "Introduce el código de tu clase", sub: "Tu profesor te da este código.", label: "Código de la clase",
           btn: "Entrar en la clase", logout: "Cerrar sesión", err_unknown: "Código desconocido. Pregunta a tu profesor.", err_closed: "Esta clase no está disponible por ahora." }
   };
+  T.it = {"title": "Entra in un corso", "h1": "Inserisci il codice del tuo corso", "sub": "Il tuo insegnante ti dà questo codice.", "label": "Codice del corso", "btn": "Entra nel corso", "logout": "Esci", "err_unknown": "Codice sconosciuto. Chiedi al tuo insegnante.", "err_closed": "Questo corso non è disponibile al momento."};
+  T.pt = {"title": "Entrar em um curso", "h1": "Digite o código do seu curso", "sub": "Seu professor fornece este código.", "label": "Código do curso", "btn": "Entrar no curso", "logout": "Sair", "err_unknown": "Código desconhecido. Confirme com seu professor.", "err_closed": "Este curso não está disponível no momento."};
   var LANG = "fr";
   try { var s = localStorage.getItem("chess_lang"); if (s && T[s]) LANG = s; } catch (e) {}
   function apply(l) {
@@ -129,7 +135,7 @@
     dd.appendChild(btn); dd.appendChild(panel);
     panel.classList.add("dd-panel");
 
-    var noms = { fr: "Français", en: "English", es: "Español" };
+    var noms = { fr: "Français", en: "English", es: "Español", it: "Italiano", pt: "Português" };
     panel.querySelectorAll("button[data-lang]").forEach(function (b) { if (!b.title) b.title = noms[b.dataset.lang] || b.dataset.lang; });
     function montrer() {
       var choix = panel.querySelector('button[aria-pressed="true"]') || panel.querySelector("button");

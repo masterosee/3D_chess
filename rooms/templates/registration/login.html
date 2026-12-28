@@ -163,6 +163,8 @@
   @media (prefers-reduced-motion: reduce) { .flag[aria-pressed="true"] { animation: none; } }
   .flag:focus-visible { outline: 3px solid rgba(255,255,255,.8); outline-offset: 3px; }
   @media (max-width: 420px) { .langs { top: 8px; right: 8px; gap: 8px; } .flag { width: 34px; height: 34px; } }
+  .flag[data-lang="it"] { --c: #2ecc71; }
+  .flag[data-lang="pt"] { --c: #ffdf00; }
 </style>
 </head>
 <body data-title-key="title_login">
@@ -170,6 +172,8 @@
     <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Français (Haïti)" title="Français"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40" draggable="false"></button>
     <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English (USA)" title="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40" draggable="false"></button>
     <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Español (España)" title="Español"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+    <button class="flag" type="button" data-lang="it" aria-pressed="false" aria-label="Italiano" title="Italiano"><img src="{% static 'rooms/flag-it.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+    <button class="flag" type="button" data-lang="pt" aria-pressed="false" aria-label="Português (Brasil)" title="Português (Brasil)"><img src="{% static 'rooms/flag-pt.webp' %}" alt="" width="40" height="40" draggable="false"></button>
   </div>
   <main class="card">
     <div class="logo" id="king" aria-hidden="true" data-model="{% static 'rooms/QueenChess_tourne.glb' %}" data-cavalier="{% static 'rooms/cavalier.glb' %}">♚</div>
@@ -270,7 +274,7 @@
     dd.appendChild(btn); dd.appendChild(panel);
     panel.classList.add("dd-panel");
 
-    var noms = { fr: "Français", en: "English", es: "Español" };
+    var noms = { fr: "Français", en: "English", es: "Español", it: "Italiano", pt: "Português" };
     panel.querySelectorAll("button[data-lang]").forEach(function (b) { if (!b.title) b.title = noms[b.dataset.lang] || b.dataset.lang; });
     function montrer() {
       var choix = panel.querySelector('button[aria-pressed="true"]') || panel.querySelector("button");

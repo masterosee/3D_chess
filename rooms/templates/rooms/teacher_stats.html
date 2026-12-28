@@ -21,6 +21,8 @@
  .flag[data-lang="en"]{--c:#ff375f}.flag[data-lang="es"]{--c:#ffd60a}
  .flag[aria-pressed="true"]{opacity:1;transform:scale(1.12);box-shadow:0 0 6px var(--c),0 0 16px var(--c),0 0 32px var(--c)}
  @media (max-width:520px){.langs{gap:8px}.flag{width:34px;height:34px}}
+  .flag[data-lang="it"] { --c: #2ecc71; }
+  .flag[data-lang="pt"] { --c: #ffdf00; }
 </style>
 </head>
 <body>
@@ -28,6 +30,8 @@
  <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Fran&#231;ais"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40"></button>
  <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40"></button>
  <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Espa&#241;ol"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40"></button>
+ <button class="flag" type="button" data-lang="it" aria-pressed="false" aria-label="Italiano" title="Italiano"><img src="{% static 'rooms/flag-it.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+ <button class="flag" type="button" data-lang="pt" aria-pressed="false" aria-label="Português (Brasil)" title="Português (Brasil)"><img src="{% static 'rooms/flag-pt.webp' %}" alt="" width="40" height="40" draggable="false"></button>
 </div>
 <h1 data-i18n="title">Suivi des profs</h1>
 <div class="sub">
@@ -173,6 +177,8 @@
     "no_teachers": "A\u00fan no hay profesores."
   }
 };
+  T.it = {"title": "Monitoraggio insegnanti", "lang_group": "Lingua", "pay_label": "Pagamento obbligatorio:", "pay_on": "ATTIVO", "pay_off": "disattivato (i corsi funzionano senza pagamento)", "alert_a": "Avviso dopo", "alert_b": "giorni senza corsi con allievi", "alert_c": "(si cambia con", "journal_note": "Il registro inizia il giorno dell'aggiornamento: prima non ci sono dati.", "link_mycourses": "I miei corsi", "link_payments": "Modifica i pagamenti", "link_journal": "Registro dettagliato", "never_taught": "non ha mai fatto lezione", "inactive_for": "inattivo da", "days_word": "giorni", "last_login": "Ultimo accesso:", "never": "mai", "last_class": "Ultima lezione con allievi:", "none": "nessuna", "students": "allievo/i", "given": "Lezioni svolte:", "last7": "negli ultimi 7 giorni", "last30": "negli ultimi 30 giorni", "hours30": "h negli ultimi 30 giorni", "maximum": "massimo", "same_time": "allievi contemporaneamente", "th_class": "Corso", "th_name": "Nome", "th_open": "Aperto", "th_pay": "Pagamento", "yes": "sì", "closed": "chiuso", "pay_never": "mai pagato", "pay_expired": "scaduto il", "pay_paid": "pagato fino al", "no_classes": "Nessun corso creato.", "no_teachers": "Ancora nessun insegnante."};
+  T.pt = {"title": "Acompanhamento de professores", "lang_group": "Idioma", "pay_label": "Pagamento obrigatório:", "pay_on": "ATIVADO", "pay_off": "desativado (os cursos funcionam sem pagamento)", "alert_a": "Alerta após", "alert_b": "dias sem aulas com alunos", "alert_c": "(altere com", "journal_note": "O registro começa no dia da atualização: antes não há dados.", "link_mycourses": "Meus cursos", "link_payments": "Editar pagamentos", "link_journal": "Registro detalhado", "never_taught": "nunca deu aula", "inactive_for": "inativo há", "days_word": "dias", "last_login": "Último acesso:", "never": "nunca", "last_class": "Última aula com alunos:", "none": "nenhuma", "students": "aluno(s)", "given": "Aulas dadas:", "last7": "nos últimos 7 dias", "last30": "nos últimos 30 dias", "hours30": "h nos últimos 30 dias", "maximum": "máximo", "same_time": "alunos ao mesmo tempo", "th_class": "Curso", "th_name": "Nome", "th_open": "Aberto", "th_pay": "Pagamento", "yes": "sim", "closed": "fechado", "pay_never": "nunca pago", "pay_expired": "expirou em", "pay_paid": "pago até", "no_classes": "Nenhum curso criado.", "no_teachers": "Ainda não há professores."};
   var LANG = "fr";
   try { var s = localStorage.getItem("chess_lang"); if (s && T[s]) LANG = s; } catch (e) {}
   function tr(k) { return (T[LANG] && T[LANG][k]) || T.fr[k] || ""; }
@@ -240,7 +246,7 @@
     dd.appendChild(btn); dd.appendChild(panel);
     panel.classList.add("dd-panel");
 
-    var noms = { fr: "Français", en: "English", es: "Español" };
+    var noms = { fr: "Français", en: "English", es: "Español", it: "Italiano", pt: "Português" };
     panel.querySelectorAll("button[data-lang]").forEach(function (b) { if (!b.title) b.title = noms[b.dataset.lang] || b.dataset.lang; });
     function montrer() {
       var choix = panel.querySelector('button[aria-pressed="true"]') || panel.querySelector("button");

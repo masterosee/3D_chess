@@ -52,6 +52,8 @@
   .flag[data-lang="en"] { --c: #ff375f; } .flag[data-lang="es"] { --c: #ffd60a; }
   .flag[aria-pressed="true"] { opacity: 1; transform: scale(1.12); box-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 32px var(--c); }
   @media (max-width: 420px) { .langs { gap: 8px; } .flag { width: 34px; height: 34px; } }
+  .flag[data-lang="it"] { --c: #2ecc71; }
+  .flag[data-lang="pt"] { --c: #ffdf00; }
 </style>
 </head>
 <body>
@@ -59,6 +61,8 @@
     <button class="flag" type="button" data-lang="fr" aria-pressed="true" aria-label="Fran&#231;ais"><img src="{% static 'rooms/flag-fr.webp' %}" alt="" width="40" height="40"></button>
     <button class="flag" type="button" data-lang="en" aria-pressed="false" aria-label="English"><img src="{% static 'rooms/flag-en.webp' %}" alt="" width="40" height="40"></button>
     <button class="flag" type="button" data-lang="es" aria-pressed="false" aria-label="Espa&#241;ol"><img src="{% static 'rooms/flag-es.webp' %}" alt="" width="40" height="40"></button>
+    <button class="flag" type="button" data-lang="it" aria-pressed="false" aria-label="Italiano" title="Italiano"><img src="{% static 'rooms/flag-it.webp' %}" alt="" width="40" height="40" draggable="false"></button>
+    <button class="flag" type="button" data-lang="pt" aria-pressed="false" aria-label="Português (Brasil)" title="Português (Brasil)"><img src="{% static 'rooms/flag-pt.webp' %}" alt="" width="40" height="40" draggable="false"></button>
   </div>
   <main class="card">
     <div class="titre">
@@ -252,6 +256,8 @@
     [/ce champ|this field|obligatoire|blank|required/i, "err_required"],
     [/at most|au plus|trop long/i, "err_long"]
   ];
+  T.it = {"title": "I miei corsi", "lang_group": "Lingua", "h1": "I miei corsi", "intro": "Dai il <b>codice<\/b> ai tuoi allievi: lo digitano per entrare nel tuo corso.", "closed": " · chiuso", "enter": "Entra", "close": "Chiudi", "reopen": "Riapri", "edit": "Modifica", "ph_name": "Nome del corso", "save": "Salva", "hint_code_change": "Se cambi il codice, gli allievi devono digitare quello nuovo.", "delete": "Elimina", "confirm_del": "Eliminare il corso {c}?", "empty": "Non hai ancora corsi. Aggiungine uno qui sotto.", "add_class": "Aggiungi un corso", "ph_code": "CODICE (es. MATH6)", "ph_name_opt": "Nome del corso (facoltativo)", "add": "Aggiungi", "hint_code_rule": "Il codice: lettere, cifre, - o _ (senza spazi).", "teachers": "Insegnanti", "follow": "Monitoraggio insegnanti (attività e pagamenti)", "you": " (tu)", "admin_tag": " · amministratore", "remove": "Rimuovi", "confirm_demote": "Togliere i diritti di insegnante a {u}?", "add_teacher": "Aggiungi un insegnante", "ph_username": "Nome utente del suo account", "hint_teacher": "Il tuo collega crea prima il suo account (pagina «Crea un account»), poi scrivi qui il suo nome utente. Avrà i suoi corsi.", "hint_admin_only": "Solo l'amministratore del sito può aggiungere o rimuovere insegnanti.", "err_unpaid": "Questo corso non è ancora attivato: pagamento in attesa.", "err_exists": "Questo codice esiste già (maiuscole o minuscole, è lo stesso).", "err_chars": "Solo lettere, cifre, - e _ (senza spazi).", "err_required": "Questo campo è obbligatorio.", "err_long": "Il testo è troppo lungo.", "err_nouser": "Nessun account con questo nome. Il tuo collega deve prima crearlo nella pagina «Crea un account»."};
+  T.pt = {"title": "Meus cursos", "lang_group": "Idioma", "h1": "Meus cursos", "intro": "Dê o <b>código<\/b> aos seus alunos: eles o digitam para entrar no seu curso.", "closed": " · fechado", "enter": "Entrar", "close": "Fechar", "reopen": "Reabrir", "edit": "Editar", "ph_name": "Nome do curso", "save": "Salvar", "hint_code_change": "Se você mudar o código, os alunos precisam digitar o novo.", "delete": "Excluir", "confirm_del": "Excluir o curso {c}?", "empty": "Você ainda não tem cursos. Adicione um abaixo.", "add_class": "Adicionar um curso", "ph_code": "CÓDIGO (ex. MATH6)", "ph_name_opt": "Nome do curso (opcional)", "add": "Adicionar", "hint_code_rule": "O código: letras, números, - ou _ (sem espaços).", "teachers": "Professores", "follow": "Acompanhamento de professores (atividade e pagamentos)", "you": " (você)", "admin_tag": " · administrador", "remove": "Remover", "confirm_demote": "Remover os direitos de professor de {u}?", "add_teacher": "Adicionar um professor", "ph_username": "Nome de usuário da conta dele", "hint_teacher": "Seu colega primeiro cria a conta (página “Criar uma conta”) e depois você digita aqui o nome de usuário. Ele terá os próprios cursos.", "hint_admin_only": "Somente o administrador do site pode adicionar ou remover professores.", "err_unpaid": "Este curso ainda não está ativado: pagamento pendente.", "err_exists": "Este código já existe (maiúsculas ou minúsculas, é o mesmo).", "err_chars": "Apenas letras, números, - e _ (sem espaços).", "err_required": "Este campo é obrigatório.", "err_long": "O texto é longo demais.", "err_nouser": "Nenhuma conta com esse nome. Seu colega precisa antes criá-la na página “Criar uma conta”."};
   var LANG = "fr";
   try { var s = localStorage.getItem("chess_lang"); if (s && T[s]) LANG = s; } catch (e) {}
   window.tr = function (k) { return (T[LANG] && T[LANG][k]) || T.fr[k] || ""; };
@@ -330,7 +336,7 @@
     dd.appendChild(btn); dd.appendChild(panel);
     panel.classList.add("dd-panel");
 
-    var noms = { fr: "Français", en: "English", es: "Español" };
+    var noms = { fr: "Français", en: "English", es: "Español", it: "Italiano", pt: "Português" };
     panel.querySelectorAll("button[data-lang]").forEach(function (b) { if (!b.title) b.title = noms[b.dataset.lang] || b.dataset.lang; });
     function montrer() {
       var choix = panel.querySelector('button[aria-pressed="true"]') || panel.querySelector("button");
