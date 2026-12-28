@@ -2483,6 +2483,12 @@ var lastSyncKey = "";
   .dd .dd-panel > button::after { content: attr(title); position: absolute; left: 44px; top: 50%; transform: translateY(-50%);
     white-space: nowrap; color: #f2fbff; font: 600 14px "Segoe UI", system-ui, sans-serif; }
   .dd .dd-panel > button[aria-pressed="true"]::after { color: #7dffb0; }
+  /* dd-court : menu des langues compact */
+  .dd-lang .dd-btn { min-width: 0; gap: 8px; padding-right: 12px; }
+  .dd-lang .dd-txt { display: inline !important; }
+  .dd.dd-lang .dd-panel { width: 112px; }
+  .dd.dd-lang .dd-panel > button::before { width: 96px; }
+  .dd.dd-lang .dd-panel > button[data-court]::after { content: attr(data-court); }
   @media (prefers-reduced-motion: reduce) { .dd-panel, .dd-arrow { transition: none !important; } }
 </style>
 <script>
@@ -2500,12 +2506,16 @@ var lastSyncKey = "";
     dd.appendChild(btn); dd.appendChild(panel);
     panel.classList.add("dd-panel");
 
+    panel.querySelectorAll("button[data-lang]").forEach(function (b) {
+      var c = b.dataset.lang; b.dataset.court = c === "en" ? "Eng" : c.charAt(0).toUpperCase() + c.slice(1);
+      dd.classList.add("dd-lang");
+    });
     function montrer() {
       var choix = panel.querySelector('button[aria-pressed="true"]') || panel.querySelector("button");
       if (!choix) return;
       var img = choix.querySelector("img");
       btn.firstChild.style.background = img ? 'url("' + img.src + '") center / cover' : choix.style.background;
-      btn.children[1].textContent = choix.title;
+      btn.children[1].textContent = choix.dataset.court || choix.title;
     }
     function ouvrir(o) { if (o) dd.classList.toggle("dd-right", dd.getBoundingClientRect().left + 210 > window.innerWidth); dd.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); }
     btn.addEventListener("click", function () { ouvrir(!dd.classList.contains("open")); });
