@@ -1,12 +1,5 @@
 # Plan de deploiement gratuit sur Render (service web + base de donnees).
 # Les valeurs "sync: false" sont demandees dans le tableau de bord, jamais ecrites ici.
-databases:
-  - name: chess-db
-    plan: free
-    region: virginia
-    databaseName: chess
-    user: chess
-
 services:
   - type: web
     name: echecs3d-ossiny
@@ -21,9 +14,7 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: chess-db
-          property: connectionString
+        sync: false
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD
