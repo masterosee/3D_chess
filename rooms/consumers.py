@@ -68,7 +68,7 @@ SQUARE = re.compile(r"^[a-h][1-8]$")
 PIECE_CHARS = set("KQRBNPkqrbnp")
 MARK_CHARS = {"y", "r", "g"}
 EVENT_ACTIONS = {"place", "move", "erase", "mark", "clear", "reset", "load", "undo"}
-NAV_MODES = {"play", "workshop", "board", "pieces", "moves", "mate", "tactics", "strategy"}
+NAV_MODES = {"play", "workshop", "board", "pieces", "moves", "mate", "tactics", "strategy", "notation"}
 
 
 def snapshot(board):
